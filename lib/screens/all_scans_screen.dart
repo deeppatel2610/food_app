@@ -306,7 +306,9 @@ class _AllScansScreenState extends State<AllScansScreen> {
                           itemBuilder: (context, index) {
                             final item = _scanHistory[index];
                             final String foodName = item['name'] ?? 'Scanned Meal';
-                            final int calories = item['calories'] ?? 0;
+                            final int calories = item['calories'] is num
+                                ? (item['calories'] as num).toInt()
+                                : int.tryParse(item['calories']?.toString() ?? '') ?? 0;
                             final String rating = item['status'] ?? 'Healthy';
                             final String scannedAt = item['scanned_at'] ?? '';
                             final bool isEat = item['isEat'] ?? item['is_eat'] ?? false;

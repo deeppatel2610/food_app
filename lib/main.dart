@@ -94,6 +94,7 @@ class MyApp extends StatelessWidget {
 
         switch (routeName) {
           case '/':
+          case '/welcome':
             builder = const WelcomeScreen();
             break;
           case '/login':

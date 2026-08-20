@@ -1069,6 +1069,25 @@ class ApiService {
     }
   }
 
+    // Fetch user's currently active workout session from backend API
+  static Future<Map<String, dynamic>?> getActiveWorkout() async {
+    try {
+      final response = await _dio.get(ApiEndpoints.workoutActive);
+      final Map<String, dynamic> responseData =
+          response.data is Map<String, dynamic>
+              ? response.data as Map<String, dynamic>
+              : <String, dynamic>{};
+
+      if (responseData['success'] == true && responseData['data'] != null) {
+        return Map<String, dynamic>.from(responseData['data'] as Map<String, dynamic>);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Failed to get active workout: ');
+      return null;
+    }
+  }
+
   // Fetch user's workout history log from backend API
   static Future<List<Map<String, dynamic>>> getWorkoutHistory() async {
     try {
@@ -1103,15 +1122,18 @@ class ApiService {
   // Fetch location coordinates for a workout session
   static Future<List<Map<String, dynamic>>> getWorkoutLocations(int workoutId) async {
     try {
-      final response = await _dio.get('fitness/workout/locations/$workoutId');
+      final response = await _dio.get(ApiEndpoints.workoutLocations(workoutId));
       final Map<String, dynamic> responseData =
           response.data is Map<String, dynamic>
               ? response.data as Map<String, dynamic>
               : <String, dynamic>{};
 
-      if (responseData['success'] == true && responseData['data'] != null) {
-        final List<dynamic> list = responseData['data'] is List ? responseData['data'] : [];
-        return list.map((e) => Map<String, dynamic>.from(e)).toList();
+      if (responseData['success'] == true) {
+        final rawData = responseData['data'] ?? responseData['locations'] ?? [];
+        final List<dynamic> list = rawData is List
+            ? rawData
+            : (rawData is Map && rawData['locations'] is List ? rawData['locations'] : []);
+        return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
       }
       return [];
     } catch (e) {
@@ -1157,3 +1179,6 @@ class ApiService {
     throw ApiException('An unexpected error occurred: $error');
   }
 }
+
+
+

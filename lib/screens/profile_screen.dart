@@ -437,7 +437,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   await userProvider.logout();
                   if (context.mounted) {
                     Navigator.pushNamedAndRemoveUntil(
-                        context, '/login', (route) => false);
+                        context, '/welcome', (route) => false);
                   }
                 },
                 style: OutlinedButton.styleFrom(

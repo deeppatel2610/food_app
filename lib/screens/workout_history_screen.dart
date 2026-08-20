@@ -103,6 +103,25 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     return '${months[now.month - 1]} ${now.year}';
   }
 
+  num _parseNum(dynamic val, [num defaultValue = 0]) {
+    if (val == null) return defaultValue;
+    if (val is num) return val;
+    if (val is String) {
+      return num.tryParse(val) ?? defaultValue;
+    }
+    return defaultValue;
+  }
+
+  int _parseInt(dynamic val, [int defaultValue = 0]) {
+    if (val == null) return defaultValue;
+    if (val is int) return val;
+    if (val is num) return val.toInt();
+    if (val is String) {
+      return int.tryParse(val) ?? double.tryParse(val)?.toInt() ?? defaultValue;
+    }
+    return defaultValue;
+  }
+
   @override
   Widget build(BuildContext context) {
     final filteredList = _filteredHistoryList;
@@ -111,10 +130,10 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     double totalCalories = 0.0;
 
     for (var item in filteredList) {
-      final distRaw = item['distanceMeters'] ?? item['distance_meters'] ?? 0;
-      final calRaw = item['caloriesBurned'] ?? item['calories_burned'] ?? 0;
-      final double dist = distRaw is num ? distRaw.toDouble() : 0.0;
-      final double cal = calRaw is num ? calRaw.toDouble() : 0.0;
+      final distRaw = item['distanceMeters'] ?? item['distance_meters'];
+      final calRaw = item['caloriesBurned'] ?? item['calories_burned'];
+      final double dist = _parseNum(distRaw).toDouble();
+      final double cal = _parseNum(calRaw).toDouble();
       totalDistanceKm += (dist / 1000.0);
       totalCalories += cal;
     }
@@ -425,11 +444,11 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                             final String startTime =
                                 item['startTime'] ?? item['start_time'] ?? '';
                             final int durationSec =
-                                item['durationSeconds'] ?? item['duration_seconds'] ?? 0;
+                                _parseInt(item['durationSeconds'] ?? item['duration_seconds']);
                             final num distMetersNum =
-                                item['distanceMeters'] ?? item['distance_meters'] ?? 0;
+                                _parseNum(item['distanceMeters'] ?? item['distance_meters']);
                             final num caloriesNum =
-                                item['caloriesBurned'] ?? item['calories_burned'] ?? 0;
+                                _parseNum(item['caloriesBurned'] ?? item['calories_burned']);
 
                             final double distanceKm = distMetersNum.toDouble() / 1000.0;
                             final double calories = caloriesNum.toDouble();

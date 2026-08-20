@@ -35,11 +35,23 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
         ? workoutIdRaw
         : int.tryParse(workoutIdRaw?.toString() ?? '');
 
-    if (workoutId != null) {
-      final locations = await ApiService.getWorkoutLocations(workoutId);
-      if (mounted) {
-        final List<LatLng> parsedPoints = [];
-        for (var loc in locations) {
+    List<dynamic> locations = [];
+
+    // 1. Check if locations list is already embedded in widget.workout
+    final embeddedLocs = widget.workout['locations'] ??
+        widget.workout['Locations'] ??
+        widget.workout['workout_locations'];
+    if (embeddedLocs is List && embeddedLocs.isNotEmpty) {
+      locations = embeddedLocs;
+    } else if (workoutId != null) {
+      // 2. Fetch from backend API
+      locations = await ApiService.getWorkoutLocations(workoutId);
+    }
+
+    if (mounted) {
+      final List<LatLng> parsedPoints = [];
+      for (var loc in locations) {
+        if (loc is Map) {
           final dynamic rawLat = loc['latitude'] ?? loc['lat'];
           final dynamic rawLng = loc['longitude'] ?? loc['lng'] ?? loc['lon'];
           final double? lat = rawLat is num
@@ -52,25 +64,19 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
             parsedPoints.add(LatLng(lat, lng));
           }
         }
-
-        setState(() {
-          _routePoints = parsedPoints;
-          _isLoadingLocations = false;
-        });
-
-        if (parsedPoints.isNotEmpty) {
-          try {
-            _mapController.move(parsedPoints.first, 15.5);
-          } catch (e) {
-            debugPrint('Map controller move error: $e');
-          }
-        }
       }
-    } else {
-      if (mounted) {
-        setState(() {
-          _isLoadingLocations = false;
-        });
+
+      setState(() {
+        _routePoints = parsedPoints;
+        _isLoadingLocations = false;
+      });
+
+      if (parsedPoints.isNotEmpty) {
+        try {
+          _mapController.move(parsedPoints.first, 15.5);
+        } catch (e) {
+          debugPrint('Map controller move error: $e');
+        }
       }
     }
   }
@@ -98,6 +104,25 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     }
   }
 
+  num _parseNum(dynamic val, [num defaultValue = 0]) {
+    if (val == null) return defaultValue;
+    if (val is num) return val;
+    if (val is String) {
+      return num.tryParse(val) ?? defaultValue;
+    }
+    return defaultValue;
+  }
+
+  int _parseInt(dynamic val, [int defaultValue = 0]) {
+    if (val == null) return defaultValue;
+    if (val is int) return val;
+    if (val is num) return val.toInt();
+    if (val is String) {
+      return int.tryParse(val) ?? double.tryParse(val)?.toInt() ?? defaultValue;
+    }
+    return defaultValue;
+  }
+
   @override
   Widget build(BuildContext context) {
     final String name = widget.workout['workoutTypeName'] ??
@@ -110,24 +135,18 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
     final String startTime =
         widget.workout['startTime'] ?? widget.workout['start_time'] ?? '';
 
-    final int durationSec = widget.workout['durationSeconds'] ??
-        widget.workout['duration_seconds'] ??
-        0;
-    final num distMetersNum = widget.workout['distanceMeters'] ??
-        widget.workout['distance_meters'] ??
-        0;
-    final num caloriesNum = widget.workout['caloriesBurned'] ??
-        widget.workout['calories_burned'] ??
-        0;
-    final num avgSpeedNum = widget.workout['averageSpeedMps'] ??
-        widget.workout['average_speed_mps'] ??
-        0;
-    final num avgPaceNum = widget.workout['averagePaceSecPerKm'] ??
-        widget.workout['average_pace_sec_per_km'] ??
-        0;
-    final num elevationNum = widget.workout['elevationGainMeters'] ??
-        widget.workout['elevation_gain_meters'] ??
-        0;
+    final int durationSec = _parseInt(widget.workout['durationSeconds'] ??
+        widget.workout['duration_seconds']);
+    final num distMetersNum = _parseNum(widget.workout['distanceMeters'] ??
+        widget.workout['distance_meters']);
+    final num caloriesNum = _parseNum(widget.workout['caloriesBurned'] ??
+        widget.workout['calories_burned']);
+    final num avgSpeedNum = _parseNum(widget.workout['averageSpeedMps'] ??
+        widget.workout['average_speed_mps']);
+    final num avgPaceNum = _parseNum(widget.workout['averagePaceSecPerKm'] ??
+        widget.workout['average_pace_sec_per_km']);
+    final num elevationNum = _parseNum(widget.workout['elevationGainMeters'] ??
+        widget.workout['elevation_gain_meters']);
 
     final double distanceKm = distMetersNum.toDouble() / 1000.0;
     final double calories = caloriesNum.toDouble();

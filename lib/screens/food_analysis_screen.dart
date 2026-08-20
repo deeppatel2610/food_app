@@ -21,7 +21,9 @@ class _FoodAnalysisScreenState extends State<FoodAnalysisScreen> {
     final bool isFromHistory = foodData['isFromHistory'] ?? false;
 
     final String name = foodData['name'] ?? 'Scanned Meal';
-    final int calories = foodData['calories'] ?? 0;
+    final int calories = foodData['calories'] is num
+        ? (foodData['calories'] as num).toInt()
+        : int.tryParse(foodData['calories']?.toString() ?? '') ?? 0;
     final String status = foodData['status'] ?? 'Healthy';
     final String advice = foodData['advice'] ?? '';
     final bool isOpenFood = foodData['isOpenFood'] ?? false;

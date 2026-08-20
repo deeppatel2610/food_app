@@ -297,7 +297,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         if (addedResult != null && addedResult is Map<String, dynamic>) {
           setState(() {
             _scanHistory.insert(0, addedResult);
-            _consumedCalories += addedResult['calories'] as int;
+            final addedCal = addedResult['calories'] is num
+                ? (addedResult['calories'] as num).toDouble()
+                : double.tryParse(addedResult['calories']?.toString() ?? '') ?? 0.0;
+            _consumedCalories += addedCal;
 
             // Re-trigger progress count animation
             _dashboardAnimationController.reset();
@@ -1030,9 +1033,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
               ),
               onTap: () async {
-                await ApiService.logout();
+                final userProvider =
+                    Provider.of<UserProvider>(context, listen: false);
+                await userProvider.logout();
                 if (!context.mounted) return;
-                Navigator.pushReplacementNamed(context, '/welcome');
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  '/welcome',
+                  (route) => false,
+                );
               },
             ),
             const SizedBox(height: 20),

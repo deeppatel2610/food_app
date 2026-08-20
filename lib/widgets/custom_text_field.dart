@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../theme/app_theme.dart';
 
 class CustomTextField extends StatefulWidget {
   final TextEditingController controller;
@@ -36,8 +37,6 @@ class _CustomTextFieldState extends State<CustomTextField> {
 
   @override
   Widget build(BuildContext context) {
-    const focusColor = Color(0xFF27AE60); // Deeper Forest Green
-
     return Container(
       margin: const EdgeInsets.only(bottom: 18.0),
       child: Column(
@@ -47,10 +46,10 @@ class _CustomTextFieldState extends State<CustomTextField> {
             padding: const EdgeInsets.only(left: 4.0, bottom: 6.0),
             child: Text(
               widget.labelText,
-              style: GoogleFonts.poppins(
+              style: GoogleFonts.outfit(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey[800],
+                color: AppColors.textPrimary,
               ),
             ),
           ),
@@ -63,18 +62,18 @@ class _CustomTextFieldState extends State<CustomTextField> {
             maxLines: widget.isPassword ? 1 : widget.maxLines,
             style: GoogleFonts.poppins(
               fontSize: 15,
-              color: Colors.black87,
+              color: AppColors.textPrimary,
             ),
             decoration: InputDecoration(
               hintText: widget.hintText,
               hintStyle: GoogleFonts.poppins(
-                color: Colors.grey[400],
+                color: AppColors.textMuted,
                 fontSize: 14,
               ),
               prefixIcon: widget.prefixIcon != null
                   ? Icon(
                       widget.prefixIcon,
-                      color: const Color(0xFF2ECC71).withOpacity(0.8),
+                      color: AppColors.primary,
                       size: 22,
                     )
                   : null,
@@ -84,7 +83,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                         _obscureText
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
-                        color: Colors.grey[500],
+                        color: AppColors.textSecondary,
                         size: 20,
                       ),
                       onPressed: () {
@@ -99,38 +98,38 @@ class _CustomTextFieldState extends State<CustomTextField> {
                 horizontal: 20.0,
               ),
               filled: true,
-              fillColor: const Color(0xFFF9FBF9), // Very light mint-tinted white
+              fillColor: AppColors.cardBackground,
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.0),
                 borderSide: BorderSide(
-                  color: Colors.grey[200]!,
-                  width: 1.5,
+                  color: AppColors.border,
+                  width: 1.2,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.0),
                 borderSide: const BorderSide(
-                  color: focusColor,
+                  color: AppColors.primary,
                   width: 2.0,
                 ),
               ),
               errorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.0),
-                borderSide: BorderSide(
-                  color: Colors.red[300]!,
-                  width: 1.5,
+                borderSide: const BorderSide(
+                  color: AppColors.error,
+                  width: 1.2,
                 ),
               ),
               focusedErrorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.0),
                 borderSide: const BorderSide(
-                  color: Colors.red,
+                  color: AppColors.error,
                   width: 2.0,
                 ),
               ),
               errorStyle: GoogleFonts.poppins(
                 fontSize: 12,
-                color: Colors.red[700],
+                color: AppColors.error,
               ),
             ),
           ),
@@ -139,3 +138,4 @@ class _CustomTextFieldState extends State<CustomTextField> {
     );
   }
 }
+

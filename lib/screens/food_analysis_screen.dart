@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
 import '../utils/dialog_helper.dart';
+import '../theme/app_theme.dart';
 
 class FoodAnalysisScreen extends StatefulWidget {
   const FoodAnalysisScreen({super.key});
@@ -35,18 +36,18 @@ class _FoodAnalysisScreenState extends State<FoodAnalysisScreen> {
             : const Color(0xFFE67E22);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FBF9),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(
           'Nutrition Analysis',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: const Color(0xFF1E272C)),
+          style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
         ),
         centerTitle: true,
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF1E272C)),
-          onPressed: () => Navigator.pop(context), // Close without adding
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary),
+          onPressed: () => Navigator.pop(context),
         ),
       ),
       body: Column(

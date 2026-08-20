@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../theme/app_theme.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -19,7 +20,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
   void initState() {
     super.initState();
 
-    // 1. Entrance animation (fade-in & slide-up)
     _entranceController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
@@ -42,11 +42,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
       ),
     );
 
-    // 2. Loop rotation animation for the background leaf illustration
     _rotationController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 20),
-    )..repeat(); // Infinite loop
+    )..repeat();
 
     _entranceController.forward();
   }
@@ -63,49 +62,49 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
     return Scaffold(
       body: Stack(
         children: [
-          // 1. Beautiful Gradient Background
+          // 1. Beautiful Dynamic Hero Gradient Background
           Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Color(0xFFD4F1E1), // Very soft pastel mint green
-                  Color(0xFFE8F8F0), // Lighter mint tint
-                  Colors.white,
+                  Color(0xFFE0F2FE), // Soft Sky Tint
+                  Color(0xFFD1FAE5), // Mint Glow
+                  AppColors.background,
                 ],
-                stops: [0.0, 0.5, 1.0],
+                stops: [0.0, 0.45, 1.0],
               ),
             ),
           ),
           
           // 2. Abstract background blobs for premium aesthetic
           Positioned(
-            top: -50,
-            right: -50,
+            top: -60,
+            right: -60,
             child: FadeTransition(
               opacity: _fadeAnimation,
               child: Container(
-                width: 200,
-                height: 200,
+                width: 240,
+                height: 240,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF2ECC71).withOpacity(0.15),
+                  color: AppColors.primary.withOpacity(0.18),
                 ),
               ),
             ),
           ),
           Positioned(
-            top: 150,
-            left: -80,
+            top: 140,
+            left: -90,
             child: FadeTransition(
               opacity: _fadeAnimation,
               child: Container(
-                width: 250,
-                height: 250,
+                width: 280,
+                height: 280,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFFE67E22).withOpacity(0.08), // Soft orange/diet hint
+                  color: AppColors.secondary.withOpacity(0.12),
                 ),
               ),
             ),
@@ -118,7 +117,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Top Brand Info (Animated)
+                  // Top Brand Info
                   SlideTransition(
                     position: _slideAnimation,
                     child: FadeTransition(
@@ -129,24 +128,31 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(8),
+                              padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF2ECC71),
-                                borderRadius: BorderRadius.circular(12),
+                                gradient: AppGradients.primaryGradient,
+                                borderRadius: BorderRadius.circular(14),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primary.withOpacity(0.3),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
                               ),
                               child: const Icon(
-                                Icons.spa_rounded, // Healthy/Organic/Spa icon
+                                Icons.spa_rounded,
                                 color: Colors.white,
-                                size: 24,
+                                size: 26,
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 12),
                             Text(
                               'NutriLife',
                               style: GoogleFonts.outfit(
-                                fontSize: 24,
+                                fontSize: 28,
                                 fontWeight: FontWeight.w800,
-                                color: const Color(0xFF1E272C),
+                                color: AppColors.dark,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -156,75 +162,67 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                     ),
                   ),
 
-                  // Middle Illustration and Catchphrase (Animated)
+                  // Middle Hero Illustration & Copy
                   SlideTransition(
                     position: _slideAnimation,
                     child: FadeTransition(
                       opacity: _fadeAnimation,
                       child: Column(
                         children: [
-                          // Beautiful Organic Salad / Healthy Diet Visual using layered circles & icons
                           Container(
-                            width: 220,
-                            height: 220,
+                            width: 230,
+                            height: 230,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: Colors.white,
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF2ECC71).withOpacity(0.1),
-                                  blurRadius: 30,
-                                  spreadRadius: 5,
-                                  offset: const Offset(0, 10),
+                                  color: AppColors.primary.withOpacity(0.15),
+                                  blurRadius: 36,
+                                  spreadRadius: 8,
+                                  offset: const Offset(0, 12),
                                 ),
                               ],
                             ),
                             child: Stack(
                               alignment: Alignment.center,
                               children: [
-                                // Rotating leaf design background (Animated rotation!)
                                 RotationTransition(
                                   turns: _rotationController,
                                   child: Icon(
                                     Icons.eco_outlined,
-                                    size: 150,
-                                    color: const Color(0xFF2ECC71).withOpacity(0.08),
+                                    size: 160,
+                                    color: AppColors.primary.withOpacity(0.1),
                                   ),
                                 ),
-                                // Central food & health themed icon stack
                                 Container(
-                                  width: 130,
-                                  height: 130,
+                                  width: 135,
+                                  height: 135,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    gradient: const LinearGradient(
-                                      colors: [Color(0xFF2ECC71), Color(0xFF27AE60)],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
+                                    gradient: AppGradients.primaryGradient,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: const Color(0xFF27AE60).withOpacity(0.3),
-                                        blurRadius: 15,
-                                        offset: const Offset(0, 6),
+                                        color: AppColors.primaryDark.withOpacity(0.4),
+                                        blurRadius: 20,
+                                        offset: const Offset(0, 8),
                                       ),
                                     ],
                                   ),
                                   child: const Icon(
                                     Icons.restaurant_menu_rounded,
-                                    size: 56,
+                                    size: 60,
                                     color: Colors.white,
                                   ),
                                 ),
-                                // Heart icon representing health/cardio
                                 Positioned(
-                                  bottom: 24,
-                                  right: 24,
+                                  bottom: 22,
+                                  right: 22,
                                   child: Container(
-                                    padding: const EdgeInsets.all(8),
+                                    padding: const EdgeInsets.all(10),
                                     decoration: const BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: Color(0xFFE74C3C), // Health red
+                                      color: AppColors.error,
                                     ),
                                     child: const Icon(
                                       Icons.favorite,
@@ -233,15 +231,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                                     ),
                                   ),
                                 ),
-                                // Fitness track weight icon
                                 Positioned(
-                                  top: 24,
-                                  left: 24,
+                                  top: 22,
+                                  left: 22,
                                   child: Container(
-                                    padding: const EdgeInsets.all(8),
+                                    padding: const EdgeInsets.all(10),
                                     decoration: const BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: Color(0xFFE67E22), // Energy orange
+                                      color: AppColors.secondary,
                                     ),
                                     child: const Icon(
                                       Icons.fitness_center_rounded,
@@ -258,20 +255,23 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                             'Nourish Your Body\nEnergize Your Life',
                             textAlign: TextAlign.center,
                             style: GoogleFonts.outfit(
-                              fontSize: 28,
+                              fontSize: 30,
                               fontWeight: FontWeight.w800,
                               height: 1.2,
-                              color: const Color(0xFF1E272C),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 16),
-                          Text(
-                            'Track your personalized diet, calculate physical metrics, and achieve custom health goals daily.',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.poppins(
-                              fontSize: 15,
-                              color: Colors.grey[600],
-                              height: 1.5,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                            child: Text(
+                              'Track your personalized diet, calculate physical metrics, and achieve custom health goals daily.',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                fontSize: 15,
+                                color: AppColors.textSecondary,
+                                height: 1.5,
+                              ),
                             ),
                           ),
                         ],
@@ -279,29 +279,37 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                     ),
                   ),
 
-                  // Bottom Buttons (Animated)
+                  // Bottom Action Buttons
                   SlideTransition(
                     position: _slideAnimation,
                     child: FadeTransition(
                       opacity: _fadeAnimation,
                       child: Column(
                         children: [
-                          // "Get Started" registers
-                          SizedBox(
+                          Container(
                             width: double.infinity,
                             height: 58,
+                            decoration: BoxDecoration(
+                              gradient: AppGradients.primaryGradient,
+                              borderRadius: BorderRadius.circular(18.0),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primary.withOpacity(0.35),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
                             child: ElevatedButton(
                               onPressed: () {
                                 Navigator.pushNamed(context, '/register');
                               },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF2ECC71),
-                                foregroundColor: Colors.white,
+                                backgroundColor: Colors.transparent,
+                                shadowColor: Colors.transparent,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(18.0),
                                 ),
-                                elevation: 2,
-                                shadowColor: const Color(0xFF27AE60).withOpacity(0.3),
                               ),
                               child: Text(
                                 'Get Started',
@@ -309,19 +317,19 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.5,
+                                  color: Colors.white,
                                 ),
                               ),
                             ),
                           ),
                           const SizedBox(height: 16),
-                          // "Login" redirection
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
                                 'Already have an account? ',
                                 style: GoogleFonts.poppins(
-                                  color: Colors.grey[600],
+                                  color: AppColors.textSecondary,
                                   fontSize: 14,
                                 ),
                               ),
@@ -330,7 +338,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
                                   Navigator.pushNamed(context, '/login');
                                 },
                                 style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFF27AE60),
+                                  foregroundColor: AppColors.primaryDark,
                                 ),
                                 child: Text(
                                   'Sign In',
@@ -356,3 +364,4 @@ class _WelcomeScreenState extends State<WelcomeScreen> with TickerProviderStateM
     );
   }
 }
+

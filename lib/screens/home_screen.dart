@@ -4,9 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/api_service.dart';
+import '../services/permission_service.dart';
 import '../utils/dialog_helper.dart';
 import 'package:provider/provider.dart';
+import 'package:google_nav_bar/google_nav_bar.dart';
 import '../providers/user_provider.dart';
+import '../theme/app_theme.dart';
+import 'workout_screen.dart';
+import 'workout_history_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -32,6 +37,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_isInit) {
+      // 1st Rule: Request Local Notification Permission when landing on Home Screen
+      PermissionService.requestNotificationPermission();
+
       Provider.of<UserProvider>(context, listen: false).refreshUserDetails();
       _loadScanHistory();
       _isInit = true;
@@ -242,6 +250,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   // Handle picking an image from camera or library
   Future<void> _pickAndAnalyzeImage(ImageSource source) async {
+    // 2nd Rule: Request Camera & Photos permission when photo/save/scan button is pressed
+    await PermissionService.requestCameraAndPhotosPermission();
+
     Timer? slowNetworkTimer;
     try {
       final XFile? image = await _picker.pickImage(
@@ -863,7 +874,171 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         (_consumedCalories / dailyCalorieTarget).clamp(0.0, 1.0);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FBF9),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, size: 28),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
+        title: Text(
+          _selectedIndex == 0
+              ? 'Dashboard'
+              : _selectedIndex == 1
+                  ? 'Community'
+                  : 'Workouts',
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.w800,
+            fontSize: 20,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        centerTitle: true,
+      ),
+      drawer: Drawer(
+        backgroundColor: Colors.white,
+        child: Column(
+          children: [
+            UserAccountsDrawerHeader(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0xFF2ECC71), Color(0xFF27AE60)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              currentAccountPicture: CircleAvatar(
+                backgroundColor: Colors.white,
+                child: Text(
+                  firstName.isNotEmpty ? firstName[0] : 'G',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF27AE60),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 28,
+                  ),
+                ),
+              ),
+              accountName: Text(
+                '$firstName ${user?.lastName ?? ''}'.trim(),
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              accountEmail: Text(
+                user?.email ?? '',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  color: Colors.white.withOpacity(0.9),
+                ),
+              ),
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.dashboard_rounded,
+                color: _selectedIndex == 0 ? const Color(0xFF27AE60) : Colors.grey[650],
+              ),
+              title: Text(
+                'Dashboard',
+                style: GoogleFonts.poppins(
+                  fontWeight: _selectedIndex == 0 ? FontWeight.bold : FontWeight.normal,
+                  color: _selectedIndex == 0 ? const Color(0xFF27AE60) : const Color(0xFF1E272C),
+                ),
+              ),
+              selected: _selectedIndex == 0,
+              onTap: () {
+                setState(() {
+                  _selectedIndex = 0;
+                });
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.diversity_3_rounded,
+                color: _selectedIndex == 1 ? const Color(0xFF27AE60) : Colors.grey[650],
+              ),
+              title: Text(
+                'Community',
+                style: GoogleFonts.poppins(
+                  fontWeight: _selectedIndex == 1 ? FontWeight.bold : FontWeight.normal,
+                  color: _selectedIndex == 1 ? const Color(0xFF27AE60) : const Color(0xFF1E272C),
+                ),
+              ),
+              selected: _selectedIndex == 1,
+              onTap: () {
+                setState(() {
+                  _selectedIndex = 1;
+                });
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.fitness_center_rounded,
+                color: _selectedIndex == 2 ? const Color(0xFF27AE60) : Colors.grey[650],
+              ),
+              title: Text(
+                'Workouts',
+                style: GoogleFonts.poppins(
+                  fontWeight: _selectedIndex == 2 ? FontWeight.bold : FontWeight.normal,
+                  color: _selectedIndex == 2 ? const Color(0xFF27AE60) : const Color(0xFF1E272C),
+                ),
+              ),
+              selected: _selectedIndex == 2,
+              onTap: () {
+                setState(() {
+                  _selectedIndex = 2;
+                });
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.history_rounded,
+                color: Colors.grey[650],
+              ),
+              title: Text(
+                'Workout History',
+                style: GoogleFonts.poppins(
+                  color: const Color(0xFF1E272C),
+                ),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const WorkoutHistoryScreen(),
+                  ),
+                );
+              },
+            ),
+            const Spacer(),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+              title: Text(
+                'Logout',
+                style: GoogleFonts.poppins(
+                  color: Colors.redAccent,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              onTap: () async {
+                await ApiService.logout();
+                if (!context.mounted) return;
+                Navigator.pushReplacementNamed(context, '/welcome');
+              },
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
       body: Stack(
         children: [
           SafeArea(
@@ -1816,6 +1991,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ],
                   ),
                 ),
+                const WorkoutScreen(),
               ],
             ),
           ),
@@ -1896,126 +2072,98 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   ),
                 ),
               ),
-            ),
+          ),
         ],
       ),
 
-      // Centered Floating Action Button notched in bottom navigation
-      floatingActionButton: FloatingActionButton(
-        onPressed: () async {
-          final newPost = await Navigator.pushNamed(
-            context,
-            '/add_daily_post',
-          );
-          if (newPost != null && newPost is Map<String, dynamic>) {
-            setState(() {
-              _posts.insert(0, newPost);
-            });
-          }
-        },
-        backgroundColor: const Color(0xFF2ECC71),
-        shape: const CircleBorder(),
-        elevation: 4,
-        child: const Icon(Icons.add_a_photo_rounded,
-            color: Colors.white, size: 24),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-
-      // Custom notched BottomAppBar with Left and Right tabs
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8.0,
-        color: Colors.white,
-        elevation: 8,
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              // Tracker Tab
-              Expanded(
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: () {
-                      setState(() {
-                        _selectedIndex = 0;
-                      });
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.track_changes_rounded,
-                          color: _selectedIndex == 0
-                              ? const Color(0xFF27AE60)
-                              : Colors.grey[400],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Tracker',
-                          style: GoogleFonts.poppins(
-                            fontWeight: _selectedIndex == 0
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            fontSize: 11,
-                            color: _selectedIndex == 0
-                                ? const Color(0xFF27AE60)
-                                : Colors.grey[500],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+      bottomNavigationBar: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30.0),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.dark.withOpacity(0.08),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
+          border: Border.all(color: AppColors.border.withOpacity(0.8), width: 1.2),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+          child: GNav(
+            rippleColor: AppColors.primaryLight,
+            hoverColor: AppColors.primaryLight,
+            gap: 8,
+            activeColor: AppColors.primaryDark,
+            iconSize: 24,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            duration: const Duration(milliseconds: 400),
+            tabBackgroundColor: AppColors.primaryLight,
+            color: AppColors.textMuted,
+            textStyle: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: AppColors.primaryDark,
+            ),
+            tabs: const [
+              GButton(
+                icon: Icons.space_dashboard_rounded,
+                text: 'Dashboard',
               ),
-
-              // Spacing for FAB
-              const SizedBox(width: 48),
-
-              // Community Tab
-              Expanded(
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: () {
-                      setState(() {
-                        _selectedIndex = 1;
-                      });
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.diversity_3_rounded,
-                          color: _selectedIndex == 1
-                              ? const Color(0xFF27AE60)
-                              : Colors.grey[400],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Community',
-                          style: GoogleFonts.poppins(
-                            fontWeight: _selectedIndex == 1
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            fontSize: 11,
-                            color: _selectedIndex == 1
-                                ? const Color(0xFF27AE60)
-                                : Colors.grey[500],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              GButton(
+                icon: Icons.diversity_3_rounded,
+                text: 'Community',
+              ),
+              GButton(
+                icon: Icons.fitness_center_rounded,
+                text: 'Workouts',
               ),
             ],
+            selectedIndex: _selectedIndex,
+            onTabChange: (index) {
+              setState(() {
+                _selectedIndex = index;
+              });
+            },
           ),
         ),
       ),
+
+      floatingActionButton: _selectedIndex == 1
+          ? Container(
+              decoration: BoxDecoration(
+                gradient: AppGradients.primaryGradient,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withOpacity(0.4),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: FloatingActionButton(
+                onPressed: () async {
+                  final newPost = await Navigator.pushNamed(
+                    context,
+                    '/add_daily_post',
+                  );
+                  if (newPost != null && newPost is Map<String, dynamic>) {
+                    setState(() {
+                      _posts.insert(0, newPost);
+                    });
+                  }
+                },
+                backgroundColor: Colors.transparent,
+                shape: const CircleBorder(),
+                elevation: 0,
+                child: const Icon(Icons.add_a_photo_rounded,
+                    color: Colors.white, size: 24),
+              ),
+            )
+          : null,
     );
   }
 

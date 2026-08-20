@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/api_service.dart';
+import '../services/permission_service.dart';
 
 class AddDailyPostScreen extends StatefulWidget {
   const AddDailyPostScreen({super.key});
@@ -31,6 +32,9 @@ class _AddDailyPostScreenState extends State<AddDailyPostScreen> {
   }
 
   Future<void> _pickImage(bool isBefore) async {
+    // 2nd Rule: Request Camera & Photos permission when photo button is pressed
+    await PermissionService.requestCameraAndPhotosPermission();
+
     try {
       final XFile? image = await _picker.pickImage(
         source: ImageSource.gallery,

@@ -10,6 +10,7 @@ import '../utils/dialog_helper.dart';
 import 'package:provider/provider.dart';
 import '../providers/user_provider.dart';
 import '../models/user_model.dart';
+import '../theme/app_theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -357,13 +358,13 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Color(0xFF1E272C)),
+              color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -394,14 +395,21 @@ class _LoginScreenState extends State<LoginScreen> {
                   // 1. Organic motif icon and greeting
                   Center(
                     child: Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2ECC71).withOpacity(0.1),
+                        gradient: AppGradients.primaryGradient,
                         shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.primary.withOpacity(0.3),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
                       child: const Icon(
                         Icons.eco_rounded,
-                        color: Color(0xFF2ECC71),
+                        color: Colors.white,
                         size: 40,
                       ),
                     ),
@@ -414,7 +422,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: GoogleFonts.outfit(
                         fontSize: 32,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1E272C),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -424,12 +432,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       'Sign in to access your custom health plans',
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: Colors.grey[500],
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 36),
 
                   // 2. Email Field
                   CustomTextField(
@@ -477,7 +485,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Navigator.pushNamed(context, '/forgot_password');
                       },
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF27AE60),
+                        foregroundColor: AppColors.primaryDark,
                       ),
                       child: Text(
                         'Forgot Password?',
@@ -492,16 +500,25 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 20),
 
                   // 5. Sign In Button
-                  SizedBox(
+                  Container(
                     width: double.infinity,
                     height: 56,
+                    decoration: BoxDecoration(
+                      gradient: AppGradients.primaryGradient,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withOpacity(0.35),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
                     child: ElevatedButton(
                       onPressed: _isLoading ? null : _handleLogin,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2ECC71),
-                        foregroundColor: Colors.white,
-                        elevation: 1,
-                        shadowColor: const Color(0xFF27AE60).withOpacity(0.2),
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -523,6 +540,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: GoogleFonts.poppins(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
+                                color: Colors.white,
                               ),
                             ),
                     ),
@@ -533,23 +551,23 @@ class _LoginScreenState extends State<LoginScreen> {
                   // 6. Divider "Or continue with"
                   Row(
                     children: [
-                      Expanded(
+                      const Expanded(
                           child:
-                              Divider(color: Colors.grey[200], thickness: 1.5)),
+                              Divider(color: AppColors.border, thickness: 1.2)),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16.0),
                         child: Text(
                           'Or continue with',
                           style: GoogleFonts.poppins(
-                            color: Colors.grey[400],
+                            color: AppColors.textMuted,
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
-                      Expanded(
+                      const Expanded(
                           child:
-                              Divider(color: Colors.grey[200], thickness: 1.5)),
+                              Divider(color: AppColors.border, thickness: 1.2)),
                     ],
                   ),
 
@@ -587,7 +605,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       SocialIconButton(
                         icon: const FaIcon(
                           FontAwesomeIcons.apple,
-                          color: Colors.black, // Apple Black
+                          color: AppColors.dark, // Apple Black
                           size: 24,
                         ),
                         onPressed: () {
@@ -610,7 +628,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Text(
                         "Don't have an account? ",
                         style: GoogleFonts.poppins(
-                          color: Colors.grey[600],
+                          color: AppColors.textSecondary,
                           fontSize: 14,
                         ),
                       ),
@@ -619,7 +637,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           Navigator.pushReplacementNamed(context, '/register');
                         },
                         style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF27AE60),
+                          foregroundColor: AppColors.primaryDark,
                         ),
                         child: Text(
                           'Sign Up',

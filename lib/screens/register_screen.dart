@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../widgets/custom_text_field.dart';
 import '../services/api_service.dart';
 import '../utils/dialog_helper.dart';
+import '../theme/app_theme.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -246,8 +247,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   // Stepper Header showing the user progress (1. Account -> 2. Body Info)
   Widget _buildStepperHeader() {
-    const activeColor = Color(0xFF2ECC71);
-    final inactiveColor = Colors.grey[300]!;
+    const activeColor = AppColors.primary;
+    final inactiveColor = AppColors.border;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 10.0),

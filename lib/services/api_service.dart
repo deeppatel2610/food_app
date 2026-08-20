@@ -23,8 +23,13 @@ class ApiService {
       } else {
         baseUrl = devApiUrl.isNotEmpty ? devApiUrl : prodApiUrl;
       }
+      if (baseUrl.endsWith('/api/')) {
+        baseUrl = baseUrl.substring(0, baseUrl.length - 5);
+      } else if (baseUrl.endsWith('/api')) {
+        baseUrl = baseUrl.substring(0, baseUrl.length - 4);
+      }
       if (baseUrl.isEmpty) {
-        baseUrl = 'http://127.0.0.1:3000/api/';
+        baseUrl = 'http://127.0.0.1:3000/';
       }
       if (!baseUrl.endsWith('/')) {
         baseUrl = '$baseUrl/';
@@ -305,7 +310,8 @@ class ApiService {
           'isNewUser': data['isNewUser'] ?? false,
         };
       } else {
-        final message = responseData['message'] ?? 'Google authentication failed.';
+        final message =
+            responseData['message'] ?? 'Google authentication failed.';
         throw ApiException(message, response.statusCode);
       }
     } catch (e, stack) {
@@ -649,7 +655,9 @@ class ApiService {
 
       if (responseData['success'] == true) {
         final List<dynamic> list = responseData['data'] ?? [];
-        final String originUrl = _dio.options.baseUrl.replaceAll('/api/', '');
+        final String originUrl = _dio.options.baseUrl.endsWith('/')
+            ? _dio.options.baseUrl.substring(0, _dio.options.baseUrl.length - 1)
+            : _dio.options.baseUrl;
 
         return list.map((item) {
           final map = item as Map<String, dynamic>;
@@ -658,10 +666,14 @@ class ApiService {
           String afterImg = map['afterImagePath']?.toString() ?? '';
 
           if (beforeImg.isNotEmpty && !beforeImg.startsWith('http')) {
-            beforeImg = '$originUrl/$beforeImg';
+            beforeImg = beforeImg.startsWith('/')
+                ? '$originUrl$beforeImg'
+                : '$originUrl/$beforeImg';
           }
           if (afterImg.isNotEmpty && !afterImg.startsWith('http')) {
-            afterImg = '$originUrl/$afterImg';
+            afterImg = afterImg.startsWith('/')
+                ? '$originUrl$afterImg'
+                : '$originUrl/$afterImg';
           }
 
           return {
@@ -798,16 +810,22 @@ class ApiService {
 
       if (responseData['success'] == true) {
         final map = responseData['data'] ?? {};
-        final String originUrl = _dio.options.baseUrl.replaceAll('/api/', '');
+        final String originUrl = _dio.options.baseUrl.endsWith('/')
+            ? _dio.options.baseUrl.substring(0, _dio.options.baseUrl.length - 1)
+            : _dio.options.baseUrl;
 
         String beforeImg = map['beforeImage']?.toString() ?? '';
         String afterImg = map['afterImage']?.toString() ?? '';
 
         if (beforeImg.isNotEmpty && !beforeImg.startsWith('http')) {
-          beforeImg = '$originUrl/$beforeImg';
+          beforeImg = beforeImg.startsWith('/')
+              ? '$originUrl$beforeImg'
+              : '$originUrl/$beforeImg';
         }
         if (afterImg.isNotEmpty && !afterImg.startsWith('http')) {
-          afterImg = '$originUrl/$afterImg';
+          afterImg = afterImg.startsWith('/')
+              ? '$originUrl$afterImg'
+              : '$originUrl/$afterImg';
         }
 
         // We fetch current user details to return the correct author properties
@@ -894,6 +912,211 @@ class ApiService {
       }
     } catch (e, stack) {
       _handleError(e, stack);
+    }
+  }
+
+  // Fetch workout types from backend API
+  static Future<List<Map<String, dynamic>>> getWorkoutTypes() async {
+    try {
+      final response = await _dio.get(ApiEndpoints.workoutTypes);
+
+      final Map<String, dynamic> responseData =
+          response.data is Map<String, dynamic>
+              ? response.data as Map<String, dynamic>
+              : <String, dynamic>{};
+
+      if (responseData['success'] == true) {
+        final rawData = responseData['data'];
+        final List<dynamic> list = rawData is List ? rawData : [];
+        final List<Map<String, dynamic>> result = [];
+        final String originUrl = _dio.options.baseUrl.endsWith('/')
+            ? _dio.options.baseUrl.substring(0, _dio.options.baseUrl.length - 1)
+            : _dio.options.baseUrl;
+
+        for (var item in list) {
+          if (item is Map<String, dynamic>) {
+            String iconUrl = item['iconUrl']?.toString() ?? '';
+            if (iconUrl.isNotEmpty && !iconUrl.startsWith('http')) {
+              iconUrl = iconUrl.startsWith('/')
+                  ? '$originUrl$iconUrl'
+                  : '$originUrl/$iconUrl';
+            }
+            result.add({
+              'id': item['id'],
+              'name': item['name'] ?? '',
+              'category': item['category'] ?? '',
+              'iconUrl': iconUrl,
+              'isGpsEnabled': item['isGpsEnabled'] ?? false,
+            });
+          }
+        }
+        return result;
+      } else {
+        final message =
+            responseData['message'] ?? 'Failed to retrieve workout types.';
+        throw ApiException(message, response.statusCode);
+      }
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Start a new workout session by calling backend POST API
+  static Future<Map<String, dynamic>> startWorkout(
+    int workoutTypeId, {
+    String status = 'in_progress',
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.workoutStart,
+        data: {
+          'workoutTypeId': workoutTypeId,
+          'status': status,
+        },
+      );
+
+      final Map<String, dynamic> responseData =
+          response.data is Map<String, dynamic>
+              ? response.data as Map<String, dynamic>
+              : <String, dynamic>{};
+
+      if (responseData['success'] == true && responseData['data'] != null) {
+        return responseData['data'] as Map<String, dynamic>;
+      } else {
+        final message =
+            responseData['message'] ?? 'Failed to start workout session.';
+        throw ApiException(message, response.statusCode);
+      }
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Send GPS location coordinates to backend for tracking user route
+  static Future<bool> saveWorkoutLocations(
+    int workoutId,
+    List<Map<String, dynamic>> locations,
+  ) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.workoutLocation,
+        data: {
+          'workoutId': workoutId,
+          'locations': locations,
+        },
+      );
+
+      final Map<String, dynamic> responseData =
+          response.data is Map<String, dynamic>
+              ? response.data as Map<String, dynamic>
+              : <String, dynamic>{};
+
+      return responseData['success'] == true;
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Finish/Stop workout session and save final duration, distance, calories
+  static Future<Map<String, dynamic>> finishWorkoutSession(
+    int workoutId,
+    Map<String, dynamic> finishData,
+  ) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.workoutStop,
+        data: {
+          'workoutId': workoutId,
+          ...finishData,
+        },
+      );
+
+      final Map<String, dynamic> responseData =
+          response.data is Map<String, dynamic>
+              ? response.data as Map<String, dynamic>
+              : <String, dynamic>{};
+
+      if (responseData['success'] == true && responseData['data'] != null) {
+        return responseData['data'] as Map<String, dynamic>;
+      } else {
+        final message =
+            responseData['message'] ?? 'Failed to complete workout session.';
+        throw ApiException(message, response.statusCode);
+      }
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Cancel / Discard an active workout session in backend
+  static Future<bool> cancelWorkoutSession(int workoutId) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.workoutStop,
+        data: {
+          'workoutId': workoutId,
+          'status': 'cancelled',
+        },
+      );
+      final Map<String, dynamic> responseData =
+          response.data is Map<String, dynamic>
+              ? response.data as Map<String, dynamic>
+              : <String, dynamic>{};
+      return responseData['success'] == true;
+    } catch (e) {
+      debugPrint('Failed to cancel workout session in backend: $e');
+      return false;
+    }
+  }
+
+  // Fetch user's workout history log from backend API
+  static Future<List<Map<String, dynamic>>> getWorkoutHistory() async {
+    try {
+      final response = await _dio.get(ApiEndpoints.workoutHistory);
+
+      final Map<String, dynamic> responseData =
+          response.data is Map<String, dynamic>
+              ? response.data as Map<String, dynamic>
+              : <String, dynamic>{};
+
+      if (responseData['success'] == true) {
+        final rawData = responseData['data'];
+        final List<dynamic> list = rawData is List ? rawData : [];
+        final List<Map<String, dynamic>> result = [];
+
+        for (var item in list) {
+          if (item is Map<String, dynamic>) {
+            result.add(Map<String, dynamic>.from(item));
+          }
+        }
+        return result;
+      } else {
+        final message =
+            responseData['message'] ?? 'Failed to retrieve workout history.';
+        throw ApiException(message, response.statusCode);
+      }
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Fetch location coordinates for a workout session
+  static Future<List<Map<String, dynamic>>> getWorkoutLocations(int workoutId) async {
+    try {
+      final response = await _dio.get('fitness/workout/locations/$workoutId');
+      final Map<String, dynamic> responseData =
+          response.data is Map<String, dynamic>
+              ? response.data as Map<String, dynamic>
+              : <String, dynamic>{};
+
+      if (responseData['success'] == true && responseData['data'] != null) {
+        final List<dynamic> list = responseData['data'] is List ? responseData['data'] : [];
+        return list.map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Failed to load workout locations: $e');
+      return [];
     }
   }
 

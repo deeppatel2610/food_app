@@ -24,6 +24,7 @@ import 'screens/complete_profile_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/user_provider.dart';
 import 'models/user_model.dart';
+import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -74,28 +75,9 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeData = ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF2ECC71),
-        primary: const Color(0xFF2ECC71),
-        secondary: const Color(0xFFE67E22),
-        background: Colors.white,
-      ),
-      textTheme: GoogleFonts.poppinsTextTheme(
-        Theme.of(context).textTheme,
-      ),
-      scaffoldBackgroundColor: Colors.white,
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: elevatedButtonThemeFromColor(
-          primaryColor: const Color(0xFF2ECC71),
-        ),
-      ),
-    );
-
     return MaterialApp(
       title: 'NutriLife',
-      theme: themeData,
+      theme: AppTheme.lightTheme,
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
         return ConnectivityWrapper(child: child ?? const SizedBox());

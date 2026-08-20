@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../providers/user_provider.dart';
+import '../theme/app_theme.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -44,24 +45,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final List<dynamic> conditions = user?.healthConditions ?? [];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FBF9),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(
           'My Profile',
           style: GoogleFonts.outfit(
-              fontWeight: FontWeight.w700, color: const Color(0xFF1E272C)),
+              fontWeight: FontWeight.w700, color: AppColors.textPrimary),
         ),
         centerTitle: true,
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Color(0xFF1E272C)),
-          onPressed: () => Navigator.pop(context), // Go back without changes
+              color: AppColors.textPrimary),
+          onPressed: () => Navigator.pop(context),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit_rounded, color: Color(0xFF27AE60)),
+            icon: const Icon(Icons.edit_rounded, color: AppColors.primary),
             tooltip: 'Edit Profile',
             onPressed: () {
               Navigator.pushNamed(context, '/edit_profile');

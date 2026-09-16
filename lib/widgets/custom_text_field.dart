@@ -101,7 +101,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
               fillColor: AppColors.cardBackground,
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.0),
-                borderSide: BorderSide(
+                borderSide: const BorderSide(
                   color: AppColors.border,
                   width: 1.2,
                 ),

@@ -12,10 +12,7 @@ import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
-import 'screens/my_posts_screen.dart';
 import 'screens/food_analysis_screen.dart';
-import 'screens/add_daily_post_screen.dart';
-import 'screens/dm_screen.dart';
 import 'screens/all_scans_screen.dart';
 import 'screens/forgot_password_screen.dart';
 import 'screens/reset_password_screen.dart';
@@ -113,17 +110,8 @@ class MyApp extends StatelessWidget {
           case '/profile':
             builder = const ProfileScreen();
             break;
-          case '/my_posts':
-            builder = const MyPostsScreen();
-            break;
           case '/food_analysis':
             builder = const FoodAnalysisScreen();
-            break;
-          case '/add_daily_post':
-            builder = const AddDailyPostScreen();
-            break;
-          case '/dm':
-            builder = const DMScreen();
             break;
           case '/all_scans':
             builder = const AllScansScreen();

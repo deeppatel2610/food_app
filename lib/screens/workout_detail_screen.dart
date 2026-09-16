@@ -314,8 +314,8 @@ class _WorkoutDetailScreenState extends State<WorkoutDetailScreen> {
                     Container(
                       width: 54,
                       height: 54,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
                           colors: [Color(0xFF2ECC71), Color(0xFF27AE60)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,

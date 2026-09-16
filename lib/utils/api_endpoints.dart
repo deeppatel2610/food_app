@@ -15,10 +15,6 @@ class ApiEndpoints {
   static const String foodAnalyze = 'api/food/analyze';
   static const String foodHistory = 'api/food/history';
 
-  /// community
-  static const String community = 'api/community';
-  static const String myPosts = 'api/community/my-posts';
-
   /// workout
   static const String workoutTypes = 'api/workout/types';
   static const String workoutStart = 'api/workout/start';
@@ -26,9 +22,9 @@ class ApiEndpoints {
   static const String workoutLocation = 'api/workout/location';
   static const String workoutStop = 'api/workout/stop';
   static const String workoutHistory = 'api/workout/history';
+  static const String workoutStatus = 'api/workout/status';
 
+  static String workoutStatusWithId(dynamic workoutId) => 'api/workout/status/$workoutId';
   static String workoutLocations(dynamic workoutId) => 'api/workout/locations/$workoutId';
   static String foodHistoryItem(dynamic id) => 'api/food/history/$id';
-  static String likePost(dynamic postId) => 'api/community/$postId/like';
-  static String commentPost(dynamic postId) => 'api/community/$postId/comment';
 }

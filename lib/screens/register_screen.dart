@@ -248,7 +248,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // Stepper Header showing the user progress (1. Account -> 2. Body Info)
   Widget _buildStepperHeader() {
     const activeColor = AppColors.primary;
-    final inactiveColor = AppColors.border;
+    const inactiveColor = AppColors.border;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 10.0),

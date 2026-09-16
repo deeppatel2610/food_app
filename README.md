@@ -1,6 +1,6 @@
 # Food App - Flutter Client
 
-A beautiful, premium, and feature-rich Flutter mobile application for the **Food App**, featuring secure user authentication, real-time BMI reports, community progress feed sharing, and AI-powered food image analysis.
+A beautiful, premium, and feature-rich Flutter mobile application for the **Food App**, featuring secure user authentication, real-time BMI reports, workout GPS tracking, and AI-powered food image analysis.
 
 ---
 
@@ -22,10 +22,10 @@ A beautiful, premium, and feature-rich Flutter mobile application for the **Food
   * Process images via the backend's Gemini AI engine.
   * Detailed macronutrient breakdown: Calories, Protein, Carbs, Fats, Sugars, healthy ingredients list, and health verdict.
 
-* **Community Feed & Direct Messages**:
-  * Social sharing section to post "Before & After" diet/exercise transformation metrics and images.
-  * Interactive likes and comments on community posts.
-  * Messaging window (`DMScreen`) for coach/peer advice and direct interaction.
+* **Workout Tracking & GPS**:
+  * Active workout sessions with real-time GPS tracking and live mapping.
+  * Workout history records with route polylines and metrics.
+  * Background local notifications during ongoing workout sessions.
 
 * **User Profile Customization**:
   * Interactive edit profile interface to update weight, height, age, blood group, and health conditions, triggering automated BMI updates.

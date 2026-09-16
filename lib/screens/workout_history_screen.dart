@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
+import '../services/workout_notification_service.dart';
 import '../utils/dialog_helper.dart';
 import 'workout_detail_screen.dart';
 
@@ -15,11 +16,138 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
   List<Map<String, dynamic>> _historyList = [];
   bool _isLoading = true;
   bool _filterCurrentMonthOnly = true; // Default: show current month's workouts
+  int? _updatingWorkoutId;
 
   @override
   void initState() {
     super.initState();
     _fetchHistory();
+  }
+
+  Future<void> _completeWorkoutFromHistory(Map<String, dynamic> item) async {
+    final dynamic rawId = item['id'] ?? item['workoutId'] ?? item['workout_id'];
+    final int? workoutId = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
+    if (workoutId == null) return;
+
+    final String workoutTitle = item['workoutTypeName'] ??
+        item['workout_type_name'] ??
+        'Workout Session';
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: const Color(0xFF1E272C),
+        title: Row(
+          children: [
+            const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF2ECC71), size: 26),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Complete Workout',
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Mark "$workoutTitle" as completed? This will update its status in your records.',
+          style: GoogleFonts.poppins(color: Colors.grey[300], fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('Cancel', style: GoogleFonts.poppins(color: Colors.grey[400])),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF2ECC71),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              'Mark Complete',
+              style: GoogleFonts.poppins(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() {
+      _updatingWorkoutId = workoutId;
+    });
+
+    try {
+      await ApiService.updateWorkoutStatus(
+        workoutId: workoutId,
+        status: 'completed',
+      );
+
+      // If this session is the active notification session, clear it
+      final active = WorkoutNotificationService.activeSession;
+      final dynamic activeId = active?['id'] ?? active?['workoutId'];
+      if (activeId == workoutId) {
+        await WorkoutNotificationService.cancelActiveWorkoutNotification();
+        WorkoutNotificationService.activeSession = null;
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Workout status updated to Completed!',
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            backgroundColor: const Color(0xFF27AE60),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            margin: const EdgeInsets.all(16),
+          ),
+        );
+      }
+
+      // Refresh list to update UI
+      await _fetchHistory();
+    } catch (e) {
+      debugPrint('Error updating workout status: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to complete workout: $e', style: GoogleFonts.poppins()),
+            backgroundColor: Colors.red[850],
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _updatingWorkoutId = null;
+        });
+      }
+    }
   }
 
   Future<void> _fetchHistory() async {
@@ -453,6 +581,13 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                             final double distanceKm = distMetersNum.toDouble() / 1000.0;
                             final double calories = caloriesNum.toDouble();
 
+                            final dynamic rawId = item['id'] ?? item['workoutId'] ?? item['workout_id'];
+                            final int? workoutId = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
+                            final bool isInProgress = status.toLowerCase() == 'in_progress' ||
+                                status.toLowerCase() == 'inprosses' ||
+                                status.toLowerCase() == 'in_process' ||
+                                status.toLowerCase() == 'inprogress';
+
                             return GestureDetector(
                               onTap: () {
                                 Navigator.of(context).push(
@@ -466,10 +601,15 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: Colors.grey[200]!),
+                                  border: Border.all(
+                                    color: isInProgress ? const Color(0xFFF39C12).withOpacity(0.5) : Colors.grey[200]!,
+                                    width: isInProgress ? 1.5 : 1.0,
+                                  ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withOpacity(0.03),
+                                      color: isInProgress
+                                          ? const Color(0xFFF39C12).withOpacity(0.08)
+                                          : Colors.black.withOpacity(0.03),
                                       blurRadius: 10,
                                       offset: const Offset(0, 4),
                                     ),
@@ -487,12 +627,18 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                                             width: 44,
                                             height: 44,
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFF2ECC71).withOpacity(0.1),
+                                              color: isInProgress
+                                                  ? Colors.orange.withOpacity(0.12)
+                                                  : const Color(0xFF2ECC71).withOpacity(0.1),
                                               shape: BoxShape.circle,
                                             ),
-                                            child: const Icon(
-                                              Icons.fitness_center_rounded,
-                                              color: Color(0xFF27AE60),
+                                            child: Icon(
+                                              isInProgress
+                                                  ? Icons.run_circle_outlined
+                                                  : Icons.fitness_center_rounded,
+                                              color: isInProgress
+                                                  ? Colors.orange[800]
+                                                  : const Color(0xFF27AE60),
                                               size: 22,
                                             ),
                                           ),
@@ -531,7 +677,7 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                                               borderRadius: BorderRadius.circular(10),
                                             ),
                                             child: Text(
-                                              status.toUpperCase(),
+                                              isInProgress ? 'IN PROGRESS' : status.toUpperCase(),
                                               style: GoogleFonts.poppins(
                                                 fontSize: 9.5,
                                                 fontWeight: FontWeight.bold,
@@ -574,6 +720,52 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                                           ),
                                         ],
                                       ),
+
+                                      // Row 3: Action Button (Only shown if workout status is in progress)
+                                      if (isInProgress) ...[
+                                        const SizedBox(height: 14),
+                                        SizedBox(
+                                          width: double.infinity,
+                                          height: 42,
+                                          child: ElevatedButton(
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: const Color(0xFF2ECC71),
+                                              foregroundColor: Colors.white,
+                                              elevation: 0,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            onPressed: _updatingWorkoutId == workoutId
+                                                ? null
+                                                : () => _completeWorkoutFromHistory(item),
+                                            child: _updatingWorkoutId == workoutId
+                                                ? const SizedBox(
+                                                    width: 18,
+                                                    height: 18,
+                                                    child: CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                                    ),
+                                                  )
+                                                : Row(
+                                                    mainAxisAlignment: MainAxisAlignment.center,
+                                                    children: [
+                                                      const Icon(Icons.check_circle_rounded, size: 18, color: Colors.white),
+                                                      const SizedBox(width: 8),
+                                                      Text(
+                                                        'Complete Workout',
+                                                        style: GoogleFonts.poppins(
+                                                          fontSize: 13,
+                                                          fontWeight: FontWeight.bold,
+                                                          color: Colors.white,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                          ),
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),

@@ -9,7 +9,6 @@ import 'package:latlong2/latlong.dart';
 import '../services/api_service.dart';
 import '../services/permission_service.dart';
 import '../services/workout_notification_service.dart';
-import '../theme/app_theme.dart';
 
 class ActiveWorkoutScreen extends StatefulWidget {
   final Map<String, dynamic> workoutData;

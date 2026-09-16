@@ -636,285 +636,6 @@ class ApiService {
     }
   }
 
-  // Get Community Feed using GET /community API
-  static Future<List<Map<String, dynamic>>> getCommunityFeed(
-      {int page = 1, int limit = 10, String? token}) async {
-    try {
-      final response = await _dio.get(
-        ApiEndpoints.community,
-        queryParameters: {
-          'page': page,
-          'limit': limit,
-        },
-      );
-
-      final Map<String, dynamic> responseData =
-          response.data is Map<String, dynamic>
-              ? response.data as Map<String, dynamic>
-              : <String, dynamic>{};
-
-      if (responseData['success'] == true) {
-        final List<dynamic> list = responseData['data'] ?? [];
-        final String originUrl = _dio.options.baseUrl.endsWith('/')
-            ? _dio.options.baseUrl.substring(0, _dio.options.baseUrl.length - 1)
-            : _dio.options.baseUrl;
-
-        return list.map((item) {
-          final map = item as Map<String, dynamic>;
-
-          String beforeImg = map['beforeImagePath']?.toString() ?? '';
-          String afterImg = map['afterImagePath']?.toString() ?? '';
-
-          if (beforeImg.isNotEmpty && !beforeImg.startsWith('http')) {
-            beforeImg = beforeImg.startsWith('/')
-                ? '$originUrl$beforeImg'
-                : '$originUrl/$beforeImg';
-          }
-          if (afterImg.isNotEmpty && !afterImg.startsWith('http')) {
-            afterImg = afterImg.startsWith('/')
-                ? '$originUrl$afterImg'
-                : '$originUrl/$afterImg';
-          }
-
-          return {
-            'id': map['id'],
-            'caption': map['caption'] ?? '',
-            'before_metric': map['beforeMetric'] ?? '',
-            'after_metric': map['afterMetric'] ?? '',
-            'before_image_path': beforeImg,
-            'after_image_path': afterImg,
-            'likes': map['likes'] ?? 0,
-            'is_liked': map['isLiked'] ?? false,
-            'author_name': map['authorName'] ?? '',
-            'author_username': map['authorUsername'] ?? '',
-            'author_avatar_color': map['authorAvatarColor'] ?? 0xFF2ECC71,
-            'comments': (map['comments'] as List? ?? []).map((c) {
-              final commentMap = c as Map<String, dynamic>;
-              return {
-                'id': commentMap['id'],
-                'author': commentMap['author'] ?? '',
-                'username': commentMap['username'] ?? '',
-                'text': commentMap['content'] ?? commentMap['text'] ?? '',
-                'time': commentMap['time'] ?? 'Just now',
-              };
-            }).toList(),
-          };
-        }).toList();
-      } else {
-        final message =
-            responseData['message'] ?? 'Failed to retrieve community feed.';
-        throw ApiException(message, response.statusCode);
-      }
-    } catch (e, stack) {
-      _handleError(e, stack);
-    }
-  }
-
-  // Get User's Own Posts using GET /community/my-posts API
-  static Future<List<Map<String, dynamic>>> getMyPosts([String? token]) async {
-    try {
-      final response = await _dio.get(ApiEndpoints.myPosts);
-
-      final Map<String, dynamic> responseData =
-          response.data is Map<String, dynamic>
-              ? response.data as Map<String, dynamic>
-              : <String, dynamic>{};
-
-      if (responseData['success'] == true) {
-        final List<dynamic> list = responseData['data'] ?? [];
-        final String originUrl = _dio.options.baseUrl.replaceAll('/api/', '');
-
-        return list.map((item) {
-          final map = item as Map<String, dynamic>;
-
-          String beforeImg = map['beforeImagePath']?.toString() ?? '';
-          String afterImg = map['afterImagePath']?.toString() ?? '';
-
-          if (beforeImg.isNotEmpty && !beforeImg.startsWith('http')) {
-            beforeImg = '$originUrl/$beforeImg';
-          }
-          if (afterImg.isNotEmpty && !afterImg.startsWith('http')) {
-            afterImg = '$originUrl/$afterImg';
-          }
-
-          return {
-            'id': map['id'],
-            'caption': map['caption'] ?? '',
-            'before_metric': map['beforeMetric'] ?? '',
-            'after_metric': map['afterMetric'] ?? '',
-            'before_image_path': beforeImg,
-            'after_image_path': afterImg,
-            'likes': map['likes'] ?? 0,
-            'is_liked': map['isLiked'] ?? false,
-            'author_name': map['authorName'] ?? '',
-            'author_username': map['authorUsername'] ?? '',
-            'author_avatar_color': map['authorAvatarColor'] ?? 0xFF2ECC71,
-            'comments': (map['comments'] as List? ?? []).map((c) {
-              final commentMap = c as Map<String, dynamic>;
-              return {
-                'id': commentMap['id'],
-                'author': commentMap['author'] ?? '',
-                'username': commentMap['username'] ?? '',
-                'text': commentMap['content'] ?? commentMap['text'] ?? '',
-                'time': commentMap['time'] ?? 'Just now',
-              };
-            }).toList(),
-          };
-        }).toList();
-      } else {
-        final message =
-            responseData['message'] ?? 'Failed to retrieve your posts.';
-        throw ApiException(message, response.statusCode);
-      }
-    } catch (e, stack) {
-      _handleError(e, stack);
-    }
-  }
-
-  // Publish Community Post using POST /community API
-  static Future<Map<String, dynamic>> publishCommunityPost({
-    required String caption,
-    required String beforeMetric,
-    required String afterMetric,
-    required String beforeImagePath,
-    required String afterImagePath,
-    String? token,
-  }) async {
-    try {
-      final beforeFileName = beforeImagePath.split(RegExp(r'[/\\]')).last;
-      final afterFileName = afterImagePath.split(RegExp(r'[/\\]')).last;
-
-      final formData = FormData.fromMap({
-        'caption': caption,
-        'before_metric': beforeMetric,
-        'after_metric': afterMetric,
-        'before_image': await MultipartFile.fromFile(
-          beforeImagePath,
-          filename: beforeFileName,
-        ),
-        'after_image': await MultipartFile.fromFile(
-          afterImagePath,
-          filename: afterFileName,
-        ),
-      });
-
-      final response = await _dio.post(
-        ApiEndpoints.community,
-        data: formData,
-      );
-
-      final Map<String, dynamic> responseData =
-          response.data is Map<String, dynamic>
-              ? response.data as Map<String, dynamic>
-              : <String, dynamic>{};
-
-      if (responseData['success'] == true) {
-        final map = responseData['data'] ?? {};
-        final String originUrl = _dio.options.baseUrl.endsWith('/')
-            ? _dio.options.baseUrl.substring(0, _dio.options.baseUrl.length - 1)
-            : _dio.options.baseUrl;
-
-        String beforeImg = map['beforeImage']?.toString() ?? '';
-        String afterImg = map['afterImage']?.toString() ?? '';
-
-        if (beforeImg.isNotEmpty && !beforeImg.startsWith('http')) {
-          beforeImg = beforeImg.startsWith('/')
-              ? '$originUrl$beforeImg'
-              : '$originUrl/$beforeImg';
-        }
-        if (afterImg.isNotEmpty && !afterImg.startsWith('http')) {
-          afterImg = afterImg.startsWith('/')
-              ? '$originUrl$afterImg'
-              : '$originUrl/$afterImg';
-        }
-
-        // We fetch current user details to return the correct author properties
-        final prefs = await SharedPreferences.getInstance();
-        final userStr = prefs.getString(userDataKey);
-        String name = 'You';
-        String username = 'you';
-        if (userStr != null && userStr.isNotEmpty) {
-          try {
-            final user = jsonDecode(userStr);
-            name = '${user['first_name'] ?? 'You'} ${user['last_name'] ?? ''}'
-                .trim();
-            username = user['username'] ?? 'you';
-          } catch (_) {}
-        }
-
-        return {
-          'id': map['id'],
-          'caption': map['caption'] ?? caption,
-          'before_metric': map['beforeMetric'] ?? beforeMetric,
-          'after_metric': map['afterMetric'] ?? afterMetric,
-          'before_image_path': beforeImg,
-          'after_image_path': afterImg,
-          'likes': 0,
-          'is_liked': false,
-          'author_name': name,
-          'author_username': username,
-          'author_avatar_color': 0xFF2ECC71,
-          'comments': [],
-        };
-      } else {
-        final message = responseData['message'] ?? 'Failed to publish post.';
-        throw ApiException(message, response.statusCode);
-      }
-    } catch (e, stack) {
-      _handleError(e, stack);
-    }
-  }
-
-  // Toggle Like Status of a Community Post using POST /community/:id/like API
-  static Future<Map<String, dynamic>> toggleLikePost(dynamic postId,
-      [String? token]) async {
-    try {
-      final response = await _dio.post(ApiEndpoints.likePost(postId));
-
-      final Map<String, dynamic> responseData =
-          response.data is Map<String, dynamic>
-              ? response.data as Map<String, dynamic>
-              : <String, dynamic>{};
-
-      if (responseData['success'] == true) {
-        return responseData['data'] ?? {};
-      } else {
-        final message = responseData['message'] ?? 'Failed to update like.';
-        throw ApiException(message, response.statusCode);
-      }
-    } catch (e, stack) {
-      _handleError(e, stack);
-    }
-  }
-
-  // Add Comment to a Community Post using POST /community/:id/comment API
-  static Future<Map<String, dynamic>> addCommentToPost(
-      dynamic postId, String content,
-      [String? token]) async {
-    try {
-      final response = await _dio.post(
-        ApiEndpoints.commentPost(postId),
-        data: {
-          'content': content,
-        },
-      );
-
-      final Map<String, dynamic> responseData =
-          response.data is Map<String, dynamic>
-              ? response.data as Map<String, dynamic>
-              : <String, dynamic>{};
-
-      if (responseData['success'] == true) {
-        return responseData['data'] ?? {};
-      } else {
-        final message = responseData['message'] ?? 'Failed to post comment.';
-        throw ApiException(message, response.statusCode);
-      }
-    } catch (e, stack) {
-      _handleError(e, stack);
-    }
-  }
-
   // Fetch workout types from backend API
   static Future<List<Map<String, dynamic>>> getWorkoutTypes() async {
     try {
@@ -1069,7 +790,52 @@ class ApiService {
     }
   }
 
-    // Fetch user's currently active workout session from backend API
+  // Update workout session status (e.g. from in_progress to completed) via PUT /api/workout/status
+  static Future<Map<String, dynamic>> updateWorkoutStatus({
+    required int workoutId,
+    required String status,
+    int? durationSeconds,
+    double? distanceMeters,
+    double? caloriesBurned,
+    double? elevationGainMeters,
+    double? averageSpeedMps,
+    int? averagePaceSecPerKm,
+    String? notes,
+  }) async {
+    try {
+      final response = await _dio.put(
+        ApiEndpoints.workoutStatus,
+        data: {
+          'workoutId': workoutId,
+          'status': status,
+          if (durationSeconds != null) 'durationSeconds': durationSeconds,
+          if (distanceMeters != null) 'distanceMeters': distanceMeters,
+          if (caloriesBurned != null) 'caloriesBurned': caloriesBurned,
+          if (elevationGainMeters != null) 'elevationGainMeters': elevationGainMeters,
+          if (averageSpeedMps != null) 'averageSpeedMps': averageSpeedMps,
+          if (averagePaceSecPerKm != null) 'averagePaceSecPerKm': averagePaceSecPerKm,
+          if (notes != null) 'notes': notes,
+        },
+      );
+
+      final Map<String, dynamic> responseData =
+          response.data is Map<String, dynamic>
+              ? response.data as Map<String, dynamic>
+              : <String, dynamic>{};
+
+      if (responseData['success'] == true && responseData['data'] != null) {
+        return responseData['data'] as Map<String, dynamic>;
+      } else {
+        final message =
+            responseData['message'] ?? 'Failed to update workout status.';
+        throw ApiException(message, response.statusCode);
+      }
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Fetch user's currently active workout session from backend API
   static Future<Map<String, dynamic>?> getActiveWorkout() async {
     try {
       final response = await _dio.get(ApiEndpoints.workoutActive);

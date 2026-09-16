@@ -79,72 +79,247 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     });
   }
 
-  Future<void> _startWorkoutSession(Map<String, dynamic> workout) async {
-    // Single Workout Rule: Block starting a new workout if one is already in progress
-    if (WorkoutNotificationService.hasActiveSession) {
-      final active = WorkoutNotificationService.activeSession!;
-      final String activeName = active['workoutTypeName'] ?? 'Workout';
+  void _showWorkoutInProgressDialog(Map<String, dynamic> active) {
+    final String activeName = active['workoutTypeName'] ??
+        active['workout_type_name'] ??
+        'Workout';
+    final dynamic rawId = active['id'] ?? active['workoutId'] ?? active['workout_id'];
+    final int? activeWorkoutId = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
 
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    bool isCompleting = false;
+    final messenger = ScaffoldMessenger.of(context);
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (dlgContext, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           backgroundColor: const Color(0xFF1E272C),
+          contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
           title: Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent, size: 28),
-              const SizedBox(width: 10),
-              Text(
-                'Workout In Progress',
-                style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.15),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.warning_amber_rounded,
+                  color: Color(0xFFF39C12),
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Workout In Progress',
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
                 ),
               ),
             ],
           ),
-          content: Text(
-            'You currently have an active "$activeName" session in progress. Complete or finish your current active workout before starting a new one.',
-            style: GoogleFonts.poppins(color: Colors.grey[300], fontSize: 13),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'You already have an active workout session in progress. Please complete or finish your current workout before starting a new one.',
+                style: GoogleFonts.poppins(
+                  color: Colors.grey[300],
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2C3E50).withOpacity(0.6),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: const Color(0xFFF39C12).withOpacity(0.3),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF39C12).withOpacity(0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.directions_run_rounded,
+                        color: Color(0xFFF39C12),
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            activeName,
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Status: In Progress',
+                            style: GoogleFonts.poppins(
+                              color: const Color(0xFFF39C12),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
+          actionsAlignment: MainAxisAlignment.end,
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('Dismiss', style: GoogleFonts.poppins(color: Colors.grey[400])),
+              onPressed: isCompleting ? null : () => Navigator.of(ctx).pop(),
+              child: Text(
+                'Dismiss',
+                style: GoogleFonts.poppins(color: Colors.grey[400]),
+              ),
             ),
+            if (activeWorkoutId != null)
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Color(0xFF2ECC71)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                ),
+                onPressed: isCompleting
+                    ? null
+                    : () async {
+                        setDialogState(() {
+                          isCompleting = true;
+                        });
+                        try {
+                          await ApiService.updateWorkoutStatus(
+                            workoutId: activeWorkoutId,
+                            status: 'completed',
+                          );
+                          await WorkoutNotificationService.cancelActiveWorkoutNotification();
+                          WorkoutNotificationService.activeSession = null;
+
+                          if (ctx.mounted) {
+                            Navigator.of(ctx).pop();
+                          }
+                          if (mounted) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: const Row(
+                                  children: [
+                                    Icon(Icons.check_circle_rounded,
+                                        color: Colors.white, size: 20),
+                                    SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        'Active workout marked as completed! You can now start a new workout.',
+                                        style: TextStyle(color: Colors.white),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                backgroundColor: const Color(0xFF27AE60),
+                                behavior: SnackBarBehavior.floating,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12)),
+                              ),
+                            );
+                          }
+                        } catch (err) {
+                          setDialogState(() {
+                            isCompleting = false;
+                          });
+                          if (mounted) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text('Failed to complete workout: $err'),
+                                backgroundColor: Colors.red[850],
+                              ),
+                            );
+                          }
+                        }
+                      },
+                child: isCompleting
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF2ECC71)),
+                        ),
+                      )
+                    : Text(
+                        'Complete Session',
+                        style: GoogleFonts.poppins(
+                          color: const Color(0xFF2ECC71),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12.5,
+                        ),
+                      ),
+              ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF2ECC71),
+                elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               ),
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => ActiveWorkoutScreen(
-                      workoutData: active,
-                      isResumed: true,
-                    ),
-                  ),
-                );
-              },
+              onPressed: isCompleting
+                  ? null
+                  : () {
+                      Navigator.of(ctx).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => ActiveWorkoutScreen(
+                            workoutData: active,
+                            isResumed: true,
+                          ),
+                        ),
+                      );
+                    },
               child: Text(
                 'Resume Active',
                 style: GoogleFonts.poppins(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
+                  fontSize: 12.5,
                 ),
               ),
             ),
           ],
         ),
-      );
-      return;
-    }
+      ),
+    );
+  }
 
+  Future<void> _startWorkoutSession(Map<String, dynamic> workout) async {
     final dynamic rawId = workout['id'];
     final int? workoutTypeId = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
 
@@ -158,8 +333,24 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       return;
     }
 
-    // LOCATION PERMISSION HANDLING:
-    // Check location permission and hardware GPS before initiating workout
+    // 1. Check if any workout is currently in progress (in-memory or server database)
+    Map<String, dynamic>? active = WorkoutNotificationService.activeSession;
+    if (active == null) {
+      try {
+        active = await ApiService.getActiveWorkout();
+      } catch (e) {
+        debugPrint('Failed to query active workout: $e');
+      }
+    }
+
+    if (active != null) {
+      _showWorkoutInProgressDialog(active);
+      return;
+    }
+
+    if (!mounted) return;
+
+    // 2. Check location permission and hardware GPS before initiating workout
     final bool hasPermission = await PermissionService.handleWorkoutLocationPermission(context);
 
     if (!hasPermission) {
@@ -201,7 +392,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       return;
     }
 
-    // Permission Allowed -> Show Success Message and Start Workout
+    // Permission Allowed -> Show Starting Message and Start Workout
     if (mounted) {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -258,6 +449,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         _startingWorkoutId = null;
       });
       debugPrint('Failed to start workout: $e');
+
+      final errStr = e.toString().toLowerCase();
+      if (errStr.contains('in progress') || errStr.contains('already have an active')) {
+        Map<String, dynamic>? activeSession = WorkoutNotificationService.activeSession;
+        activeSession ??= await ApiService.getActiveWorkout();
+        if (mounted) {
+          _showWorkoutInProgressDialog(activeSession ?? {'workoutTypeName': 'Workout'});
+        }
+        return;
+      }
+
       if (mounted) {
         final isNetworkError = e.toString().contains('NetworkException') ||
             e.toString().contains('SocketException');

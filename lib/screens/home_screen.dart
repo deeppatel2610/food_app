@@ -6,9 +6,7 @@ import '../services/api_service.dart';
 import '../services/permission_service.dart';
 import '../utils/dialog_helper.dart';
 import 'package:provider/provider.dart';
-import 'package:google_nav_bar/google_nav_bar.dart';
 import '../providers/user_provider.dart';
-import '../theme/app_theme.dart';
 import 'workout_screen.dart';
 import 'workout_history_screen.dart';
 
@@ -185,7 +183,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             _scanHistory.insert(0, addedResult);
             final addedCal = addedResult['calories'] is num
                 ? (addedResult['calories'] as num).toDouble()
-                : double.tryParse(addedResult['calories']?.toString() ?? '') ?? 0.0;
+                : double.tryParse(addedResult['calories']?.toString() ?? '') ??
+                    0.0;
             _consumedCalories += addedCal;
 
             // Re-trigger progress count animation
@@ -532,7 +531,34 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       height: 1.5,
                     ),
                   ),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        Navigator.pushNamed(context, '/ai_bmi_report');
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF27AE60),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        elevation: 0,
+                      ),
+                      icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                      label: Text(
+                        'View Full Gemini AI Analysis',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                 ],
               ),
             );
@@ -541,7 +567,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       },
     );
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -561,12 +586,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         (_consumedCalories / dailyCalorieTarget).clamp(0.0, 1.0);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color(0xFFF9FBF9),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: const IconThemeData(color: Color(0xFF1E272C)),
         leading: Builder(
           builder: (context) => IconButton(
             icon: const Icon(Icons.menu_rounded, size: 28),
@@ -578,7 +603,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           style: GoogleFonts.outfit(
             fontWeight: FontWeight.w800,
             fontSize: 20,
-            color: AppColors.textPrimary,
+            color: const Color(0xFF1E272C),
           ),
         ),
         centerTitle: true,
@@ -610,6 +635,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 '$firstName ${user?.lastName ?? ''}'.trim(),
                 style: GoogleFonts.outfit(
                   fontWeight: FontWeight.bold,
+                  color: Colors.white.withOpacity(0.9),
                   fontSize: 16,
                 ),
               ),
@@ -624,13 +650,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ListTile(
               leading: Icon(
                 Icons.space_dashboard_rounded,
-                color: _selectedIndex == 0 ? const Color(0xFF27AE60) : Colors.grey[650],
+                color: _selectedIndex == 0
+                    ? const Color(0xFF27AE60)
+                    : Colors.grey[600],
               ),
               title: Text(
                 'Dashboard',
                 style: GoogleFonts.poppins(
-                  fontWeight: _selectedIndex == 0 ? FontWeight.bold : FontWeight.normal,
-                  color: _selectedIndex == 0 ? const Color(0xFF27AE60) : const Color(0xFF1E272C),
+                  fontWeight:
+                      _selectedIndex == 0 ? FontWeight.bold : FontWeight.normal,
+                  color: _selectedIndex == 0
+                      ? const Color(0xFF27AE60)
+                      : const Color(0xFF1E272C),
                 ),
               ),
               selected: _selectedIndex == 0,
@@ -644,13 +675,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ListTile(
               leading: Icon(
                 Icons.fitness_center_rounded,
-                color: _selectedIndex == 1 ? const Color(0xFF27AE60) : Colors.grey[650],
+                color: _selectedIndex == 1
+                    ? const Color(0xFF27AE60)
+                    : Colors.grey[600],
               ),
               title: Text(
                 'Workouts',
                 style: GoogleFonts.poppins(
-                  fontWeight: _selectedIndex == 1 ? FontWeight.bold : FontWeight.normal,
-                  color: _selectedIndex == 1 ? const Color(0xFF27AE60) : const Color(0xFF1E272C),
+                  fontWeight:
+                      _selectedIndex == 1 ? FontWeight.bold : FontWeight.normal,
+                  color: _selectedIndex == 1
+                      ? const Color(0xFF27AE60)
+                      : const Color(0xFF1E272C),
                 ),
               ),
               selected: _selectedIndex == 1,
@@ -664,7 +700,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ListTile(
               leading: Icon(
                 Icons.history_rounded,
-                color: Colors.grey[650],
+                color: Colors.grey[600],
               ),
               title: Text(
                 'Workout History',
@@ -681,10 +717,48 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 );
               },
             ),
+            ListTile(
+              leading: const Icon(
+                Icons.auto_awesome_rounded,
+                color: Color(0xFF27AE60),
+              ),
+              title: Row(
+                children: [
+                  Text(
+                    'AI Health Report',
+                    style: GoogleFonts.poppins(
+                      color: const Color(0xFF1E272C),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF27AE60).withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'AI',
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF27AE60),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushNamed(context, '/ai_bmi_report');
+              },
+            ),
             const Spacer(),
             const Divider(),
             ListTile(
-              leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+              leading:
+                  const Icon(Icons.logout_rounded, color: Colors.redAccent),
               title: Text(
                 'Logout',
                 style: GoogleFonts.poppins(
@@ -938,13 +1012,27 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                               color: const Color(0xFF1E272C),
                                             ),
                                           ),
-                                          Text(
-                                            'Tap for Report',
-                                            style: GoogleFonts.poppins(
-                                              fontSize: 10,
-                                              color: const Color(0xFF27AE60),
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Icon(
+                                                Icons.auto_awesome_rounded,
+                                                size: 10,
+                                                color: Color(0xFF27AE60),
+                                              ),
+                                              const SizedBox(width: 3),
+                                              Text(
+                                                'AI Health Report',
+                                                style: GoogleFonts.poppins(
+                                                  fontSize: 10,
+                                                  color:
+                                                      const Color(0xFF27AE60),
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),
@@ -1197,8 +1285,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                                 style: GoogleFonts.poppins(
                                                   fontSize: 14,
                                                   fontWeight: FontWeight.bold,
-                                                  color:
-                                                      const Color(0xFF1E272C),
+                                                  color: const Color(0xFF1E272C),
                                                 ),
                                               ),
                                               subtitle: Text(
@@ -1323,59 +1410,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   ),
                 ),
               ),
-          ),
+            ),
         ],
-      ),
-
-      bottomNavigationBar: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(30.0),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.dark.withOpacity(0.08),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-          border: Border.all(color: AppColors.border.withOpacity(0.8), width: 1.2),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
-          child: GNav(
-            rippleColor: AppColors.primaryLight,
-            hoverColor: AppColors.primaryLight,
-            gap: 8,
-            activeColor: AppColors.primaryDark,
-            iconSize: 24,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            duration: const Duration(milliseconds: 400),
-            tabBackgroundColor: AppColors.primaryLight,
-            color: AppColors.textMuted,
-            textStyle: GoogleFonts.poppins(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primaryDark,
-            ),
-            tabs: const [
-              GButton(
-                icon: Icons.space_dashboard_rounded,
-                text: 'Dashboard',
-              ),
-              GButton(
-                icon: Icons.fitness_center_rounded,
-                text: 'Workouts',
-              ),
-            ],
-            selectedIndex: _selectedIndex,
-            onTabChange: (index) {
-              setState(() {
-                _selectedIndex = index;
-              });
-            },
-          ),
-        ),
       ),
     );
   }

@@ -28,6 +28,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     with SingleTickerProviderStateMixin {
   late Timer _timer;
   Timer? _gpsLocationTimer;
+  Timer? _locationSyncTimer;
   StreamSubscription<Position>? _positionSubscription;
   final MapController _mapController = MapController();
 
@@ -98,6 +99,13 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     WorkoutNotificationService.showActiveWorkoutNotification(
       workoutName: widget.workoutData['workoutTypeName'] ?? 'Workout',
     );
+
+    // 6. Periodically flush pending GPS locations to backend every 5 seconds
+    _locationSyncTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (_pendingLocations.isNotEmpty && !_isPaused) {
+        _syncLocationsToBackend();
+      }
+    });
   }
 
   Future<void> _startLiveGpsTracking() async {
@@ -117,7 +125,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
           locationSettings = AndroidSettings(
             accuracy: LocationAccuracy.high,
             distanceFilter: 0,
-            forceLocationManager: true,
+            forceLocationManager: false,
             intervalDuration: const Duration(seconds: 2),
           );
         } else if (defaultTargetPlatform == TargetPlatform.iOS ||
@@ -280,6 +288,7 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
   void dispose() {
     _timer.cancel();
     _gpsLocationTimer?.cancel();
+    _locationSyncTimer?.cancel();
     _positionSubscription?.cancel();
     _pulseController.dispose();
     WorkoutNotificationService.cancelActiveWorkoutNotification();
@@ -487,12 +496,16 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
           '$title: ',
           style: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 13),
         ),
-        Text(
-          value,
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 13,
+        Expanded(
+          child: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
           ),
         ),
       ],
@@ -864,25 +877,28 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                               ),
                             ),
                             onPressed: _togglePause,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  _isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                                  color: _isPaused ? const Color(0xFF2ECC71) : Colors.orange,
-                                  size: 24,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  _isPaused ? 'RESUME' : 'PAUSE',
-                                  style: GoogleFonts.poppins(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    _isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
                                     color: _isPaused ? const Color(0xFF2ECC71) : Colors.orange,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    letterSpacing: 1,
+                                    size: 24,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _isPaused ? 'RESUME' : 'PAUSE',
+                                    style: GoogleFonts.poppins(
+                                      color: _isPaused ? const Color(0xFF2ECC71) : Colors.orange,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      letterSpacing: 1,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -902,25 +918,28 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
                               ),
                             ),
                             onPressed: _finishWorkout,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.stop_rounded,
-                                  color: Colors.white,
-                                  size: 24,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'FINISH',
-                                  style: GoogleFonts.poppins(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.stop_rounded,
                                     color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    letterSpacing: 1,
+                                    size: 24,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'FINISH',
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      letterSpacing: 1,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -1200,20 +1219,24 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildStatTile(
-                icon: Icons.local_fire_department_rounded,
-                iconColor: Colors.orangeAccent,
-                value: calories.toStringAsFixed(0),
-                unit: 'KCAL',
-                label: 'Calories',
+              Expanded(
+                child: _buildStatTile(
+                  icon: Icons.local_fire_department_rounded,
+                  iconColor: Colors.orangeAccent,
+                  value: calories.toStringAsFixed(0),
+                  unit: 'KCAL',
+                  label: 'Calories',
+                ),
               ),
               Container(width: 1, height: 45, color: Colors.grey[800]),
-              _buildStatTile(
-                icon: Icons.directions_run_rounded,
-                iconColor: Colors.blueAccent,
-                value: distanceKm.toStringAsFixed(2),
-                unit: 'KM',
-                label: 'Distance',
+              Expanded(
+                child: _buildStatTile(
+                  icon: Icons.directions_run_rounded,
+                  iconColor: Colors.blueAccent,
+                  value: distanceKm.toStringAsFixed(2),
+                  unit: 'KM',
+                  label: 'Distance',
+                ),
               ),
             ],
           ),
@@ -1221,20 +1244,24 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildStatTile(
-                icon: Icons.speed_rounded,
-                iconColor: const Color(0xFF2ECC71),
-                value: speedKmh.toStringAsFixed(1),
-                unit: 'KM/H',
-                label: 'Live Speed',
+              Expanded(
+                child: _buildStatTile(
+                  icon: Icons.speed_rounded,
+                  iconColor: const Color(0xFF2ECC71),
+                  value: speedKmh.toStringAsFixed(1),
+                  unit: 'KM/H',
+                  label: 'Live Speed',
+                ),
               ),
               Container(width: 1, height: 45, color: Colors.grey[800]),
-              _buildStatTile(
-                icon: Icons.category_rounded,
-                iconColor: Colors.purpleAccent,
-                value: category.isEmpty ? 'General' : category,
-                unit: '',
-                label: 'Category',
+              Expanded(
+                child: _buildStatTile(
+                  icon: Icons.category_rounded,
+                  iconColor: Colors.purpleAccent,
+                  value: category.isEmpty ? 'General' : category,
+                  unit: '',
+                  label: 'Category',
+                ),
               ),
             ],
           ),
@@ -1253,46 +1280,53 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: iconColor, size: 18),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                color: Colors.grey[400],
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              value,
-              style: GoogleFonts.outfit(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            if (unit.isNotEmpty) ...[
-              const SizedBox(width: 3),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: iconColor, size: 18),
+              const SizedBox(width: 4),
               Text(
-                unit,
+                label,
                 style: GoogleFonts.poppins(
-                  color: Colors.grey[500],
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[400],
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
-          ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                value,
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (unit.isNotEmpty) ...[
+                const SizedBox(width: 3),
+                Text(
+                  unit,
+                  style: GoogleFonts.poppins(
+                    color: Colors.grey[500],
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ],
     );

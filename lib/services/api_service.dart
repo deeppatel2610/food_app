@@ -9,6 +9,7 @@ import '../utils/api_endpoints.dart';
 import 'api_exceptions.dart';
 import '../models/user_model.dart';
 import '../models/food_analysis_model.dart';
+import '../models/ai_bmi_report.dart';
 
 export 'api_exceptions.dart';
 
@@ -80,6 +81,14 @@ class ApiService {
       );
     }
     return _dioInstance!;
+  }
+
+  static Dio get dio => _dio;
+
+  // Retrieve stored JWT access token
+  static Future<String?> getStoredToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(accessTokenKey);
   }
 
   // Check if user is logged in
@@ -200,6 +209,30 @@ class ApiService {
       } else {
         final message =
             responseData['message'] ?? 'Failed to fetch user details.';
+        throw ApiException(message, response.statusCode);
+      }
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Fetch AI-generated BMI health report from Google Gemini
+  static Future<AiBmiReport> getAiBmiReport({bool refresh = false}) async {
+    try {
+      final response = await _dio.get(
+        ApiEndpoints.aiBmiReport,
+        queryParameters: refresh ? {'refresh': 'true'} : null,
+      );
+
+      final responseData = response.data is Map<String, dynamic>
+          ? response.data as Map<String, dynamic>
+          : {};
+
+      if (responseData['success'] == true && responseData['data'] != null) {
+        return AiBmiReport.fromJson(responseData['data'] as Map<String, dynamic>);
+      } else {
+        final message =
+            responseData['message'] ?? 'Failed to fetch AI BMI health report.';
         throw ApiException(message, response.statusCode);
       }
     } catch (e, stack) {
@@ -369,16 +402,116 @@ class ApiService {
           : {};
 
       if (responseData['success'] == true) {
-        final user = UserModel.fromJson(responseData['data'] ?? {}).toJson();
         return {
           'status': 'success',
-          'message':
-              responseData['message'] ?? 'Account registered successfully!',
-          'user': user,
+          'message': responseData['message'] ??
+              'OTP verification code sent to your email!',
+          'email': email,
+          'data': responseData['data'],
         };
       } else {
         final message = responseData['message'] ??
             'Registration failed. Please check inputs.';
+        throw ApiException(message, response.statusCode);
+      }
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Verify OTP and complete user registration
+  static Future<Map<String, dynamic>> verifyOtp({
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.verifyOtp,
+        data: {
+          'email': email,
+          'otp': otp,
+        },
+      );
+
+      final responseData = response.data is Map<String, dynamic>
+          ? response.data as Map<String, dynamic>
+          : {};
+
+      if (responseData['success'] == true) {
+        final data = responseData['data'] ?? {};
+        final accessToken = data['accessToken'] ?? '';
+        final refreshToken = data['refreshToken'] ?? '';
+        final userId =
+            data['userId'] ?? (data['user'] != null ? data['user']['id'] : null);
+
+        // Save tokens to SharedPreferences
+        final prefs = await SharedPreferences.getInstance();
+        if (accessToken.isNotEmpty) {
+          await prefs.setString(accessTokenKey, accessToken);
+        }
+        if (refreshToken.isNotEmpty) {
+          await prefs.setString(refreshTokenKey, refreshToken);
+        }
+        if (userId != null) {
+          await prefs.setString('userId', userId.toString());
+        }
+
+        Map<String, dynamic> user = {};
+        if (data['user'] != null && data['user'] is Map) {
+          user = UserModel.fromJson(data['user']).toJson();
+          await prefs.setString(userDataKey, jsonEncode(user));
+        } else if (userId != null) {
+          try {
+            user = await getUserDetails(userId);
+          } catch (_) {
+            user = {'id': userId, 'email': email};
+          }
+        }
+
+        return {
+          'status': 'success',
+          'message': responseData['message'] ??
+              'Email verified and user registered successfully.',
+          'accessToken': accessToken,
+          'refreshToken': refreshToken,
+          'userId': userId,
+          'user': user,
+        };
+      } else {
+        final message =
+            responseData['message'] ?? 'Invalid or expired OTP code.';
+        throw ApiException(message, response.statusCode);
+      }
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Resend OTP code to user's email
+  static Future<Map<String, dynamic>> resendOtp({
+    required String email,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.resendOtp,
+        data: {
+          'email': email,
+        },
+      );
+
+      final responseData = response.data is Map<String, dynamic>
+          ? response.data as Map<String, dynamic>
+          : {};
+
+      if (responseData['success'] == true) {
+        return {
+          'status': 'success',
+          'message': responseData['message'] ??
+              'A new 6-digit OTP code has been sent to your email.',
+        };
+      } else {
+        final message =
+            responseData['message'] ?? 'Failed to resend OTP. Please try again.';
         throw ApiException(message, response.statusCode);
       }
     } catch (e, stack) {
@@ -521,7 +654,87 @@ class ApiService {
     }
   }
 
-  // Edit User Profile using PUT /user API endpoint
+  // Step 1: Request Profile Update & Trigger OTP to user email
+  static Future<Map<String, dynamic>> requestProfileUpdate({
+    required Map<String, dynamic> updateData,
+    String? token,
+  }) async {
+    try {
+      final options = token != null && token.isNotEmpty
+          ? Options(headers: {'Authorization': 'Bearer $token'})
+          : null;
+      final response = await _dio.put(
+        ApiEndpoints.user,
+        data: updateData,
+        options: options,
+      );
+
+      final Map<String, dynamic> responseData = response.data is Map<String, dynamic>
+          ? response.data as Map<String, dynamic>
+          : (response.data is Map
+              ? Map<String, dynamic>.from(response.data as Map)
+              : <String, dynamic>{});
+
+      if (responseData['success'] == true) {
+        return responseData;
+      } else {
+        final message =
+            responseData['message'] ?? 'Failed to request profile update.';
+        throw ApiException(message, response.statusCode);
+      }
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Step 2: Verify Profile Update OTP(s) and Commit Changes
+  static Future<Map<String, dynamic>> verifyProfileUpdateOtp({
+    String? otp,
+    Map<String, dynamic>? payload,
+    String? token,
+  }) async {
+    try {
+      final options = token != null && token.isNotEmpty
+          ? Options(headers: {'Authorization': 'Bearer $token'})
+          : null;
+      final body = payload ?? {'otp': (otp ?? '').trim()};
+      final response = await _dio.put(
+        ApiEndpoints.user,
+        data: body,
+        options: options,
+      );
+
+      final Map<String, dynamic> responseData = response.data is Map<String, dynamic>
+          ? response.data as Map<String, dynamic>
+          : (response.data is Map
+              ? Map<String, dynamic>.from(response.data as Map)
+              : <String, dynamic>{});
+
+      if (responseData['success'] == true) {
+        final rawUser = responseData['data'] ?? {};
+        final user = UserModel.fromJson(rawUser).toJson();
+
+        // Save updated user data to SharedPreferences
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(userDataKey, jsonEncode(user));
+
+        return {
+          'success': true,
+          'message': responseData['message'] ?? 'User profile updated successfully.',
+          'user': user,
+          'data': rawUser,
+        };
+      } else {
+        final message =
+            responseData['message'] ?? 'Invalid or expired OTP code.';
+        throw ApiException(message, response.statusCode);
+      }
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Legacy / Direct Edit User Profile using PUT /user API endpoint
   static Future<Map<String, dynamic>> editUserProfile({
     required String firstName,
     required String lastName,
@@ -577,46 +790,13 @@ class ApiService {
     }
   }
 
-  // Forgot Password API using POST /auth/forgot-password
+  // Forgot Password API using POST /api/auth/forgot-password
   static Future<Map<String, dynamic>> forgotPassword(String email) async {
     try {
       final response = await _dio.post(
         ApiEndpoints.forgotPassword,
         data: {
-          'email': email,
-        },
-      );
-
-      final Map<String, dynamic> responseData =
-          response.data is Map<String, dynamic>
-              ? response.data as Map<String, dynamic>
-              : <String, dynamic>{};
-
-      if (responseData['success'] == true) {
-        return responseData['data'] is Map<String, dynamic>
-            ? responseData['data'] as Map<String, dynamic>
-            : <String, dynamic>{};
-      } else {
-        final message =
-            responseData['message'] ?? 'Failed to send password reset token.';
-        throw ApiException(message, response.statusCode);
-      }
-    } catch (e, stack) {
-      _handleError(e, stack);
-    }
-  }
-
-  // Reset Password API using POST /auth/reset-password
-  static Future<Map<String, dynamic>> resetPassword({
-    required String token,
-    required String password,
-  }) async {
-    try {
-      final response = await _dio.post(
-        ApiEndpoints.resetPassword,
-        data: {
-          'token': token,
-          'password': password,
+          'email': email.trim(),
         },
       );
 
@@ -627,6 +807,79 @@ class ApiService {
 
       if (responseData['success'] == true) {
         return responseData;
+      } else {
+        final message =
+            responseData['message'] ?? 'Failed to send password reset code.';
+        throw ApiException(message, response.statusCode);
+      }
+    } catch (e, stack) {
+      _handleError(e, stack);
+    }
+  }
+
+  // Reset Password API using POST /api/auth/reset-password with Auto-Login
+  static Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String otp,
+    required String password,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.resetPassword,
+        data: {
+          'email': email.trim(),
+          'otp': otp.trim(),
+          'password': password,
+        },
+      );
+
+      final Map<String, dynamic> responseData =
+          response.data is Map<String, dynamic>
+              ? response.data as Map<String, dynamic>
+              : <String, dynamic>{};
+
+      if (responseData['success'] == true) {
+        final data = responseData['data'] is Map<String, dynamic>
+            ? responseData['data'] as Map<String, dynamic>
+            : <String, dynamic>{};
+        final accessToken = data['accessToken']?.toString() ?? '';
+        final refreshToken = data['refreshToken']?.toString() ?? '';
+        final userId =
+            data['userId'] ?? (data['user'] != null ? data['user']['id'] : null);
+
+        // Save tokens and user info to SharedPreferences for auto-login
+        final prefs = await SharedPreferences.getInstance();
+        if (accessToken.isNotEmpty) {
+          await prefs.setString(accessTokenKey, accessToken);
+        }
+        if (refreshToken.isNotEmpty) {
+          await prefs.setString(refreshTokenKey, refreshToken);
+        }
+        if (userId != null) {
+          await prefs.setString('userId', userId.toString());
+        }
+
+        Map<String, dynamic> user = {};
+        if (data['user'] != null && data['user'] is Map) {
+          user = UserModel.fromJson(data['user']).toJson();
+          await prefs.setString(userDataKey, jsonEncode(user));
+        } else if (userId != null) {
+          try {
+            user = await getUserDetails(userId);
+          } catch (_) {
+            user = {'id': userId, 'email': email};
+          }
+        }
+
+        return {
+          'status': 'success',
+          'message': responseData['message'] ??
+              'Password has been reset successfully. You are now logged in.',
+          'accessToken': accessToken,
+          'refreshToken': refreshToken,
+          'userId': userId,
+          'user': user,
+        };
       } else {
         final message = responseData['message'] ?? 'Failed to reset password.';
         throw ApiException(message, response.statusCode);

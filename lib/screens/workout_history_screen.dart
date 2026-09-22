@@ -446,29 +446,39 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  _filterCurrentMonthOnly
-                                      ? 'Monthly Summary (${_getCurrentMonthName()})'
-                                      : 'All Time Summary',
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.grey[400],
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                Expanded(
+                                  child: Text(
+                                    _filterCurrentMonthOnly
+                                        ? 'Monthly Summary (${_getCurrentMonthName()})'
+                                        : 'All Time Summary',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.grey[400],
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF2ECC71).withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    '$totalWorkouts Workouts',
-                                    style: GoogleFonts.poppins(
-                                      color: const Color(0xFF2ECC71),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF2ECC71).withOpacity(0.2),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        '$totalWorkouts Workouts',
+                                        style: GoogleFonts.poppins(
+                                          color: const Color(0xFF2ECC71),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -478,20 +488,24 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceAround,
                               children: [
-                                _buildSummaryTile(
-                                  icon: Icons.directions_run_rounded,
-                                  iconColor: Colors.blueAccent,
-                                  value: totalDistanceKm.toStringAsFixed(2),
-                                  unit: 'KM',
-                                  label: 'Total Distance',
+                                Expanded(
+                                  child: _buildSummaryTile(
+                                    icon: Icons.directions_run_rounded,
+                                    iconColor: Colors.blueAccent,
+                                    value: totalDistanceKm.toStringAsFixed(2),
+                                    unit: 'KM',
+                                    label: 'Total Distance',
+                                  ),
                                 ),
                                 Container(width: 1, height: 40, color: Colors.grey[700]),
-                                _buildSummaryTile(
-                                  icon: Icons.local_fire_department_rounded,
-                                  iconColor: Colors.orangeAccent,
-                                  value: totalCalories.toStringAsFixed(0),
-                                  unit: 'KCAL',
-                                  label: 'Calories Burned',
+                                Expanded(
+                                  child: _buildSummaryTile(
+                                    icon: Icons.local_fire_department_rounded,
+                                    iconColor: Colors.orangeAccent,
+                                    value: totalCalories.toStringAsFixed(0),
+                                    unit: 'KCAL',
+                                    label: 'Calories Burned',
+                                  ),
                                 ),
                               ],
                             ),
@@ -726,12 +740,13 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                                         const SizedBox(height: 14),
                                         SizedBox(
                                           width: double.infinity,
-                                          height: 42,
                                           child: ElevatedButton(
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: const Color(0xFF2ECC71),
                                               foregroundColor: Colors.white,
                                               elevation: 0,
+                                              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                               shape: RoundedRectangleBorder(
                                                 borderRadius: BorderRadius.circular(12),
                                               ),
@@ -741,27 +756,30 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
                                                 : () => _completeWorkoutFromHistory(item),
                                             child: _updatingWorkoutId == workoutId
                                                 ? const SizedBox(
-                                                    width: 18,
-                                                    height: 18,
+                                                    width: 20,
+                                                    height: 20,
                                                     child: CircularProgressIndicator(
                                                       strokeWidth: 2,
                                                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                                     ),
                                                   )
-                                                : Row(
-                                                    mainAxisAlignment: MainAxisAlignment.center,
-                                                    children: [
-                                                      const Icon(Icons.check_circle_rounded, size: 18, color: Colors.white),
-                                                      const SizedBox(width: 8),
-                                                      Text(
-                                                        'Complete Workout',
-                                                        style: GoogleFonts.poppins(
-                                                          fontSize: 13,
-                                                          fontWeight: FontWeight.bold,
-                                                          color: Colors.white,
+                                                : FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    child: Row(
+                                                      mainAxisAlignment: MainAxisAlignment.center,
+                                                      children: [
+                                                        const Icon(Icons.check_circle_rounded, size: 18, color: Colors.white),
+                                                        const SizedBox(width: 8),
+                                                        Text(
+                                                          'Complete Workout',
+                                                          style: GoogleFonts.poppins(
+                                                            fontSize: 13,
+                                                            fontWeight: FontWeight.bold,
+                                                            color: Colors.white,
+                                                          ),
                                                         ),
-                                                      ),
-                                                    ],
+                                                      ],
+                                                    ),
                                                   ),
                                           ),
                                         ),
@@ -792,43 +810,49 @@ class _WorkoutHistoryScreenState extends State<WorkoutHistoryScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: iconColor, size: 16),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                color: Colors.grey[400],
-                fontSize: 11,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: iconColor, size: 16),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: GoogleFonts.poppins(
+                  color: Colors.grey[400],
+                  fontSize: 11,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 4),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              value,
-              style: GoogleFonts.outfit(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                value,
+                style: GoogleFonts.outfit(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(width: 3),
-            Text(
-              unit,
-              style: GoogleFonts.poppins(
-                color: Colors.grey[400],
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
+              const SizedBox(width: 3),
+              Text(
+                unit,
+                style: GoogleFonts.poppins(
+                  color: Colors.grey[400],
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

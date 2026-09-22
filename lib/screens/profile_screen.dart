@@ -41,7 +41,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final int age = user?.age ?? 25;
     final double weight = user?.weight ?? 70.0;
     final double height = user?.height ?? 175.0;
-    final String bloodGroup = user?['blood_group']?.toString() ?? 'O+';
+    final String bloodGroup = user?.bloodGroup ?? user?['blood_group']?.toString() ?? 'O+';
     final List<dynamic> conditions = user?.healthConditions ?? [];
 
     return Scaffold(
@@ -64,8 +64,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           IconButton(
             icon: const Icon(Icons.edit_rounded, color: AppColors.primary),
             tooltip: 'Edit Profile',
-            onPressed: () {
-              Navigator.pushNamed(context, '/edit_profile');
+            onPressed: () async {
+              final result = await Navigator.pushNamed(context, '/edit_profile');
+              if (result == true && context.mounted) {
+                Provider.of<UserProvider>(context, listen: false).refreshUserDetails();
+              }
             },
           ),
           const SizedBox(width: 8),

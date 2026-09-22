@@ -18,6 +18,8 @@ import 'screens/forgot_password_screen.dart';
 import 'screens/reset_password_screen.dart';
 import 'screens/edit_profile_screen.dart';
 import 'screens/complete_profile_screen.dart';
+import 'screens/otp_verification_screen.dart';
+import 'screens/ai_bmi_report_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/user_provider.dart';
 import 'models/user_model.dart';
@@ -53,8 +55,10 @@ void main() async {
   }
 
   runApp(
-    ChangeNotifierProvider<UserProvider>.value(
-      value: userProvider,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<UserProvider>.value(value: userProvider),
+      ],
       child: MyApp(isLoggedIn: loggedIn, savedUser: savedUser),
     ),
   );
@@ -120,13 +124,21 @@ class MyApp extends StatelessWidget {
             builder = const ForgotPasswordScreen();
             break;
           case '/reset_password':
-            builder = const ResetPasswordScreen();
+            final email = settings.arguments as String? ?? '';
+            builder = ResetPasswordScreen(email: email);
             break;
           case '/edit_profile':
             builder = const EditProfileScreen();
             break;
           case '/complete_profile':
             builder = const CompleteProfileScreen();
+            break;
+          case '/verify_otp':
+            final email = settings.arguments as String? ?? '';
+            builder = OtpVerificationScreen(email: email);
+            break;
+          case '/ai_bmi_report':
+            builder = const AiBmiReportScreen();
             break;
           default:
             builder = isLoggedIn ? const HomeScreen() : const WelcomeScreen();

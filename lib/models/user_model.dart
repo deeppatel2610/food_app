@@ -11,6 +11,7 @@ class UserModel {
   final String bmiCategory;
   final String bmiReport;
   final double calorieBudget;
+  final String bloodGroup;
   final List<String> healthConditions;
 
   UserModel({
@@ -26,6 +27,7 @@ class UserModel {
     required this.bmiCategory,
     required this.bmiReport,
     required this.calorieBudget,
+    this.bloodGroup = 'O+',
     required this.healthConditions,
   });
 
@@ -74,6 +76,8 @@ class UserModel {
       parsedConditions.add('None');
     }
 
+    final rawBloodGroup = json['blood_group'] ?? json['bloodGroup'];
+
     return UserModel(
       id: json['id'] != null ? int.tryParse(json['id'].toString()) : null,
       firstName: rawFirstName.toString(),
@@ -87,6 +91,7 @@ class UserModel {
       bmiCategory: json['bmi_category']?.toString() ?? json['bmiCategory']?.toString() ?? 'Normal',
       bmiReport: json['bmi_report']?.toString() ?? json['bmiReport']?.toString() ?? 'BMI report and recommendations are provided by the backend API.',
       calorieBudget: double.tryParse(json['calorie_budget']?.toString() ?? json['calorieBudget']?.toString() ?? '') ?? 2000.0,
+      bloodGroup: rawBloodGroup != null && rawBloodGroup.toString().trim().isNotEmpty ? rawBloodGroup.toString().trim() : 'O+',
       healthConditions: parsedConditions,
     );
   }
@@ -110,6 +115,8 @@ class UserModel {
       'bmiReport': bmiReport,
       'calorie_budget': calorieBudget,
       'calorieBudget': calorieBudget,
+      'blood_group': bloodGroup,
+      'bloodGroup': bloodGroup,
       'health_conditions': healthConditions,
       'healthConditions': healthConditions,
     };
@@ -135,6 +142,8 @@ class UserModel {
       case 'bmiReport': return bmiReport;
       case 'calorie_budget':
       case 'calorieBudget': return calorieBudget;
+      case 'blood_group':
+      case 'bloodGroup': return bloodGroup;
       case 'health_conditions':
       case 'healthConditions': return healthConditions;
       default: return null;

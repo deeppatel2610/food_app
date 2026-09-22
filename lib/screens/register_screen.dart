@@ -4,6 +4,7 @@ import '../widgets/custom_text_field.dart';
 import '../services/api_service.dart';
 import '../utils/dialog_helper.dart';
 import '../theme/app_theme.dart';
+import 'otp_verification_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -134,17 +135,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(response['message'] ?? 'Successfully registered!', style: GoogleFonts.poppins()),
+              content: Row(
+                children: [
+                  const Icon(Icons.mark_email_read_rounded,
+                      color: Colors.white, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      response['message'] ??
+                          'Verification code sent to $email! Please verify.',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
               backgroundColor: const Color(0xFF27AE60),
               behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
           );
-          
-          // Route to Login Screen
-          Navigator.pushNamedAndRemoveUntil(
+
+          // Route to OTP Verification Screen
+          Navigator.push(
             context,
-            '/login',
-            (route) => false,
+            MaterialPageRoute(
+              builder: (context) => OtpVerificationScreen(email: email),
+            ),
           );
         }
       } on ApiException catch (e) {
@@ -401,6 +418,68 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   return 'Enter a valid email address';
                 }
                 return null;
+              },
+            ),
+
+            // Live informational reminder (Shows as soon as user types email, never blocks the user)
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _emailController,
+              builder: (context, value, child) {
+                final hasEnteredEmail = value.text.trim().isNotEmpty;
+                return AnimatedCrossFade(
+                  duration: const Duration(milliseconds: 300),
+                  crossFadeState: hasEnteredEmail
+                      ? CrossFadeState.showFirst
+                      : CrossFadeState.showSecond,
+                  firstChild: Container(
+                    margin: const EdgeInsets.only(top: 2.0, bottom: 18.0),
+                    padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2ECC71).withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFF2ECC71).withOpacity(0.35),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.mark_email_read_outlined,
+                          size: 18,
+                          color: Color(0xFF2ECC71),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'App Updates & Notifications',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF1E272C),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'We will send you important app updates, news, and notifications to this email address.',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11.5,
+                                  color: Colors.grey[700],
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  secondChild: const SizedBox.shrink(),
+                );
               },
             ),
 

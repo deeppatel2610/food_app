@@ -76,7 +76,84 @@ class UserProvider extends ChangeNotifier {
     }
   }
 
-  // Update user profile details
+  // Step 1: Request Profile Update and trigger OTP
+  Future<Map<String, dynamic>> requestProfileUpdate({
+    required String firstName,
+    required String lastName,
+    required int age,
+    required double weight,
+    required double height,
+    required String bloodGroup,
+    required String healthConditions,
+    String? username,
+    String? email,
+  }) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final token = await ApiService.getStoredToken() ?? '';
+      final updateData = <String, dynamic>{
+        'first_name': firstName,
+        'last_name': lastName,
+        'age': age,
+        'weight': weight,
+        'height': height,
+        'blood_group': bloodGroup,
+        'health_problem': healthConditions,
+      };
+      if (username != null && username.isNotEmpty) {
+        updateData['username'] = username;
+      }
+      if (email != null && email.isNotEmpty) {
+        updateData['email'] = email;
+      }
+
+      final result = await ApiService.requestProfileUpdate(
+        updateData: updateData,
+        token: token,
+      );
+      _isLoading = false;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  // Step 2: Verify OTP(s) and commit Profile Update
+  Future<UserModel> verifyProfileUpdateOtp({
+    String? otp,
+    Map<String, dynamic>? payload,
+  }) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final token = await ApiService.getStoredToken() ?? '';
+      final result = await ApiService.verifyProfileUpdateOtp(
+        otp: otp,
+        payload: payload,
+        token: token,
+      );
+      final rawUser = (result['data'] is Map<String, dynamic>)
+          ? result['data'] as Map<String, dynamic>
+          : (result['user'] is Map<String, dynamic>
+              ? result['user'] as Map<String, dynamic>
+              : result);
+      final updatedUser = UserModel.fromJson(rawUser);
+      _user = updatedUser;
+      _isLoading = false;
+      notifyListeners();
+      return updatedUser;
+    } catch (e) {
+      _isLoading = false;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  // Update user profile details (direct / fallback)
   Future<void> updateProfile({
     required String firstName,
     required String lastName,

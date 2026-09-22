@@ -194,124 +194,132 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           actionsAlignment: MainAxisAlignment.end,
           actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           actions: [
-            TextButton(
-              onPressed: isCompleting ? null : () => Navigator.of(ctx).pop(),
-              child: Text(
-                'Dismiss',
-                style: GoogleFonts.poppins(color: Colors.grey[400]),
-              ),
-            ),
-            if (activeWorkoutId != null)
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFF2ECC71)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+            Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                TextButton(
+                  onPressed: isCompleting ? null : () => Navigator.of(ctx).pop(),
+                  child: Text(
+                    'Dismiss',
+                    style: GoogleFonts.poppins(color: Colors.grey[400]),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 ),
-                onPressed: isCompleting
-                    ? null
-                    : () async {
-                        setDialogState(() {
-                          isCompleting = true;
-                        });
-                        try {
-                          await ApiService.updateWorkoutStatus(
-                            workoutId: activeWorkoutId,
-                            status: 'completed',
-                          );
-                          await WorkoutNotificationService.cancelActiveWorkoutNotification();
-                          WorkoutNotificationService.activeSession = null;
-
-                          if (ctx.mounted) {
-                            Navigator.of(ctx).pop();
-                          }
-                          if (mounted) {
-                            messenger.showSnackBar(
-                              SnackBar(
-                                content: const Row(
-                                  children: [
-                                    Icon(Icons.check_circle_rounded,
-                                        color: Colors.white, size: 20),
-                                    SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        'Active workout marked as completed! You can now start a new workout.',
-                                        style: TextStyle(color: Colors.white),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                backgroundColor: const Color(0xFF27AE60),
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12)),
-                              ),
-                            );
-                          }
-                        } catch (err) {
-                          setDialogState(() {
-                            isCompleting = false;
-                          });
-                          if (mounted) {
-                            messenger.showSnackBar(
-                              SnackBar(
-                                content: Text('Failed to complete workout: $err'),
-                                backgroundColor: Colors.red[850],
-                              ),
-                            );
-                          }
-                        }
-                      },
-                child: isCompleting
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF2ECC71)),
-                        ),
-                      )
-                    : Text(
-                        'Complete Session',
-                        style: GoogleFonts.poppins(
-                          color: const Color(0xFF2ECC71),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12.5,
-                        ),
+                if (activeWorkoutId != null)
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Color(0xFF2ECC71)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-              ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2ECC71),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              ),
-              onPressed: isCompleting
-                  ? null
-                  : () {
-                      Navigator.of(ctx).pop();
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => ActiveWorkoutScreen(
-                            workoutData: active,
-                            isResumed: true,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    ),
+                    onPressed: isCompleting
+                        ? null
+                        : () async {
+                            setDialogState(() {
+                              isCompleting = true;
+                            });
+                            try {
+                              await ApiService.updateWorkoutStatus(
+                                workoutId: activeWorkoutId,
+                                status: 'completed',
+                              );
+                              await WorkoutNotificationService.cancelActiveWorkoutNotification();
+                              WorkoutNotificationService.activeSession = null;
+
+                              if (ctx.mounted) {
+                                Navigator.of(ctx).pop();
+                              }
+                              if (mounted) {
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: const Row(
+                                      children: [
+                                        Icon(Icons.check_circle_rounded,
+                                            color: Colors.white, size: 20),
+                                        SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            'Active workout marked as completed! You can now start a new workout.',
+                                            style: TextStyle(color: Colors.white),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    backgroundColor: const Color(0xFF27AE60),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                );
+                              }
+                            } catch (err) {
+                              setDialogState(() {
+                                isCompleting = false;
+                              });
+                              if (mounted) {
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text('Failed to complete workout: $err'),
+                                    backgroundColor: Colors.red[850],
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                    child: isCompleting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF2ECC71)),
+                            ),
+                          )
+                        : Text(
+                            'Complete Session',
+                            style: GoogleFonts.poppins(
+                              color: const Color(0xFF2ECC71),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12.5,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-              child: Text(
-                'Resume Active',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12.5,
+                  ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2ECC71),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  ),
+                  onPressed: isCompleting
+                      ? null
+                      : () {
+                          Navigator.of(ctx).pop();
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => ActiveWorkoutScreen(
+                                workoutData: active,
+                                isResumed: true,
+                              ),
+                            ),
+                          );
+                        },
+                  child: Text(
+                    'Resume Active',
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12.5,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
@@ -509,14 +517,19 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Fitness & Workouts',
-                        style: GoogleFonts.outfit(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1E272C),
+                      Expanded(
+                        child: Text(
+                          'Fitness & Workouts',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.outfit(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF1E272C),
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       InkWell(
                         onTap: () {
                           Navigator.of(context).push(

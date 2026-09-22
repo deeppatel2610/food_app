@@ -6,10 +6,13 @@ class ApiEndpoints {
   static const String refresh = 'api/auth/refresh';
   static const String forgotPassword = 'api/auth/forgot-password';
   static const String resetPassword = 'api/auth/reset-password';
+  static const String verifyOtp = 'api/auth/verify-otp';
+  static const String resendOtp = 'api/auth/resend-otp';
   static const String googleAuth = 'api/auth/google';
 
   /// user
   static const String user = 'api/user';
+  static const String aiBmiReport = 'api/user/ai-bmi-report';
 
   /// food
   static const String foodAnalyze = 'api/food/analyze';

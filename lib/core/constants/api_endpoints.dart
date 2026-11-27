@@ -1,6 +1,11 @@
 class ApiEndpoints {
   ApiEndpoints._();
 
+  /// Health
+  static const String apiHealth = 'api/health';
+  static const String health = 'health';
+  static const List<String> healthCheckCandidates = [apiHealth, health];
+
   /// Auth
   static const String authPrefix = 'api/auth/';
   static const String login = 'api/auth/login';

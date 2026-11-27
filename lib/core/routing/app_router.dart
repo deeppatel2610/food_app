@@ -14,6 +14,8 @@ import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/profile/presentation/screens/ai_bmi_report_screen.dart';
 import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/startup/presentation/screens/server_health_screen.dart';
+import '../services/server_health_service.dart';
 import 'route_names.dart';
 
 class AppRouter {
@@ -24,6 +26,7 @@ class AppRouter {
     required BuildContext context,
     required bool isLoggedIn,
     Map<String, dynamic>? savedUser,
+    StartupHealthCheckRunner? healthCheckRunner,
   }) {
     return [
       onGenerateRoute(
@@ -34,6 +37,7 @@ class AppRouter {
         context: context,
         isLoggedInFallback: isLoggedIn,
         savedUser: savedUser,
+        healthCheckRunner: healthCheckRunner,
       ),
     ];
   }
@@ -43,6 +47,7 @@ class AppRouter {
     required BuildContext context,
     required bool isLoggedInFallback,
     Map<String, dynamic>? savedUser,
+    StartupHealthCheckRunner? healthCheckRunner,
   }) {
     Widget builder;
     RouteSettings effectiveSettings = settings;
@@ -61,6 +66,13 @@ class AppRouter {
         builder = isCurrentlyLoggedIn()
             ? const HomeScreen()
             : const WelcomeScreen();
+        break;
+      case RouteNames.startup:
+        builder = ServerHealthScreen(
+          isLoggedIn: isLoggedInFallback || isCurrentlyLoggedIn(),
+          savedUser: savedUser,
+          healthCheckRunner: healthCheckRunner,
+        );
         break;
       case RouteNames.welcome:
         builder = const WelcomeScreen();

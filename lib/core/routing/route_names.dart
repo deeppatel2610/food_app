@@ -2,6 +2,7 @@ class RouteNames {
   RouteNames._();
 
   static const String root = '/';
+  static const String startup = '/startup';
   static const String welcome = '/welcome';
   static const String login = '/login';
   static const String register = '/register';

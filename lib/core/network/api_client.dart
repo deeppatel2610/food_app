@@ -13,29 +13,80 @@ class ApiClient {
   static Dio? _dioInstance;
   static Future<String>? _refreshFuture;
 
+  /// Normalizes a configured base URL by stripping trailing `/api` and
+  /// ensuring a single trailing slash.
+  static String normalizeBaseUrl(String rawUrl) {
+    var baseUrl = rawUrl.trim();
+    if (baseUrl.endsWith('/api/')) {
+      baseUrl = baseUrl.substring(0, baseUrl.length - 5);
+    } else if (baseUrl.endsWith('/api')) {
+      baseUrl = baseUrl.substring(0, baseUrl.length - 4);
+    }
+    if (baseUrl.isEmpty) {
+      baseUrl = AppConstants.defaultBaseUrl;
+    }
+    if (!baseUrl.endsWith('/')) {
+      baseUrl = '$baseUrl/';
+    }
+    return baseUrl;
+  }
+
+  /// Resolves the active backend base URL for the current build mode.
+  static String resolveBaseUrl({bool? releaseModeOverride}) {
+    final isRelease = releaseModeOverride ?? kReleaseMode;
+    final String rawUrl;
+    if (isRelease) {
+      rawUrl = AppConstants.prodApiUrl.isNotEmpty
+          ? AppConstants.prodApiUrl
+          : AppConstants.devApiUrl;
+    } else {
+      rawUrl = AppConstants.devApiUrl.isNotEmpty
+          ? AppConstants.devApiUrl
+          : AppConstants.prodApiUrl;
+    }
+    return normalizeBaseUrl(rawUrl);
+  }
+
+  /// Returns true for release builds or whenever the resolved URL targets prod/Render.
+  static bool isProdServerActive({bool? releaseModeOverride}) {
+    if (releaseModeOverride ?? kReleaseMode) {
+      return true;
+    }
+    final resolved = resolveBaseUrl(releaseModeOverride: false);
+    if (resolved.toLowerCase().contains(AppConstants.renderHostMarker)) {
+      return true;
+    }
+    final prodRaw = AppConstants.prodApiUrl.trim();
+    if (prodRaw.isNotEmpty) {
+      return resolved == normalizeBaseUrl(prodRaw);
+    }
+    return false;
+  }
+
+  /// Creates an isolated Dio instance configured for startup health probes.
+  static Dio createHealthCheckDio({
+    Duration timeout = AppConstants.healthCheckAttemptTimeout,
+  }) {
+    return Dio(
+      BaseOptions(
+        baseUrl: resolveBaseUrl(),
+        connectTimeout: timeout,
+        receiveTimeout: timeout,
+        sendTimeout: timeout,
+        headers: {'Content-Type': 'application/json'},
+      ),
+    );
+  }
+
+  @visibleForTesting
+  static void resetForTesting() {
+    _dioInstance = null;
+    _refreshFuture = null;
+  }
+
   static Dio get dio {
     if (_dioInstance == null) {
-      String baseUrl = '';
-      if (kReleaseMode) {
-        baseUrl = AppConstants.prodApiUrl.isNotEmpty
-            ? AppConstants.prodApiUrl
-            : AppConstants.devApiUrl;
-      } else {
-        baseUrl = AppConstants.devApiUrl.isNotEmpty
-            ? AppConstants.devApiUrl
-            : AppConstants.prodApiUrl;
-      }
-      if (baseUrl.endsWith('/api/')) {
-        baseUrl = baseUrl.substring(0, baseUrl.length - 5);
-      } else if (baseUrl.endsWith('/api')) {
-        baseUrl = baseUrl.substring(0, baseUrl.length - 4);
-      }
-      if (baseUrl.isEmpty) {
-        baseUrl = AppConstants.defaultBaseUrl;
-      }
-      if (!baseUrl.endsWith('/')) {
-        baseUrl = '$baseUrl/';
-      }
+      final baseUrl = resolveBaseUrl();
 
       _dioInstance = Dio(
         BaseOptions(
@@ -49,7 +100,10 @@ class ApiClient {
       _dioInstance!.interceptors.add(
         InterceptorsWrapper(
           onRequest: (options, handler) async {
-            if (!options.path.startsWith(ApiEndpoints.authPrefix)) {
+            final skipAuth = options.extra['skipAuth'] == true ||
+                options.path.startsWith(ApiEndpoints.authPrefix) ||
+                ApiEndpoints.healthCheckCandidates.contains(options.path);
+            if (!skipAuth) {
               final token = await LocalStorageService.getAccessToken();
               if (token != null && token.isNotEmpty) {
                 options.headers['Authorization'] = 'Bearer $token';
@@ -58,7 +112,10 @@ class ApiClient {
             return handler.next(options);
           },
           onError: (DioException e, handler) async {
-            if (e.response?.statusCode == 401) {
+            final skipAuth = e.requestOptions.extra['skipAuth'] == true ||
+                ApiEndpoints.healthCheckCandidates
+                    .contains(e.requestOptions.path);
+            if (e.response?.statusCode == 401 && !skipAuth) {
               if (e.requestOptions.path != ApiEndpoints.refresh) {
                 try {
                   final newToken = await refreshToken();

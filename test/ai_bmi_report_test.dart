@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:food_app/models/ai_bmi_report.dart';
+import 'package:food_app/features/profile/data/models/ai_bmi_report.dart';
 
 void main() {
   group('AiBmiReport Model Tests', () {
@@ -11,7 +11,8 @@ void main() {
           'min_kg': 58.5,
           'max_kg': 72.0,
         },
-        'health_status_summary': 'You are in optimal physical health with balanced body composition.',
+        'health_status_summary':
+            'You are in optimal physical health with balanced body composition.',
         'risk_assessment': [
           'Low risk of cardiovascular ailments',
           'Slightly low hydration tendency',
@@ -27,15 +28,21 @@ void main() {
           'foods_to_limit': ['Refined Sugars', 'Deep Fried Snacks'],
         },
         'workout_recommendations': {
-          'weekly_goal_summary': '150 minutes of moderate aerobic activity + 2 strength sessions',
-          'suggested_exercises': ['Brisk walking', 'Bodyweight squats', 'Swimming'],
+          'weekly_goal_summary':
+              '150 minutes of moderate aerobic activity + 2 strength sessions',
+          'suggested_exercises': [
+            'Brisk walking',
+            'Bodyweight squats',
+            'Swimming'
+          ],
           'safety_precautions': 'Warm up 5-10 minutes and stay hydrated',
         },
         'lifestyle_and_hydration_tips': [
           'Drink at least 2.5L of water daily',
           'Target 7-8 hours of sleep nightly',
         ],
-        'motivational_verdict': 'Consistency is key. Keep fueling your body right!',
+        'motivational_verdict':
+            'Consistency is key. Keep fueling your body right!',
         'model_used': 'gemini-1.5-flash',
       };
 
@@ -60,7 +67,6 @@ void main() {
       expect(report.motivationalVerdict, contains('Consistency is key'));
       expect(report.modelUsed, 'gemini-1.5-flash');
 
-      // Test serialization to json
       final encoded = report.toJson();
       expect(encoded['bmi'], 23.4);
       expect(encoded['bmi_category'], 'Normal Weight');
